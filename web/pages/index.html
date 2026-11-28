@@ -12,6 +12,10 @@
   section { margin: 1.8rem 0; border-top: 1px solid #8888; }
   section p { margin: .4rem 0 1rem; }
   .voices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  textarea { width: 100%; box-sizing: border-box; font: inherit; padding: .65rem; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin: .6rem 0; }
+  button, select { font: inherit; }
+  progress { width: min(26rem, 100%); }
   figure { margin: 0; }
   figcaption { margin-bottom: .3rem; }
   audio { width: 100%; }
@@ -19,7 +23,19 @@
 </style>
 </head>
 <body><main>
-  <h1>tiny-voca-mix 双播音员试听</h1>
+  <h1>tiny-voca-mix 双播音员语音合成</h1>
+  <section>
+    <h2><label for="text">输入要朗读的文本</label></h2>
+    <textarea id="text" rows="3" maxlength="2000">这个 weekend 我想去 hiking，你来吗？</textarea>
+    <div class="controls">
+      <label>音色 <select id="voice"><option value="male">男播音员</option><option value="female">女播音员</option></select></label>
+      <label>语速 <input type="range" id="speed" min="0.7" max="1.4" step="0.05" value="1"><output id="rate">1.00</output></label>
+      <button id="speak" type="button">合成</button>
+    </div>
+    <p id="status" role="status">首次点击合成会下载模型和发音资源。完成后可断网输入新文本。</p>
+    <div id="download" hidden><progress id="download-bar" aria-label="离线资源下载进度"></progress> <span id="download-amount"></span></div>
+    <audio controls id="audio" aria-label="合成结果" hidden></audio>
+  </section>
   <section>
     <h2>普通话</h2>
     <p>今天最低气温是负十度。</p>
@@ -62,6 +78,6 @@
       </figure>
     </div>
   </section>
-  <footer><a href="https://github.com/huyyxy/tiny-voca-mix#在本地合成一句话">用自己的文本合成语音</a></footer>
-</main></body>
+  <footer><a href="https://github.com/huyyxy/tiny-voca-mix#在本地合成一句话">本地运行说明</a></footer>
+</main><script src="./app.js"></script></body>
 </html>

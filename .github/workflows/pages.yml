@@ -6,6 +6,13 @@ on:
     paths:
       - 'web/pages/**'
       - 'web/sw.js'
+      - 'web/offline/**'
+      - 'web/assets/announcers.*'
+      - 'web/assets/licenses/**'
+      - 'src/tiny_voca/en_text.py'
+      - 'src/tiny_voca/zh_text.py'
+      - 'src/tiny_voca/context_en.py'
+      - 'scripts/build_pages.py'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -22,10 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - name: Prepare static files
-        run: |
-          mkdir _site
-          cp -R web/pages/. _site/
-          cp web/sw.js _site/
+        run: python3 scripts/build_pages.py _site
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site

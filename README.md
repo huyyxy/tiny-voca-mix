@@ -2,7 +2,9 @@
 
 tiny-voca-mix 用同一个轻量 TTS 模型训练男、女两位双语播音员。两种音色都面向普通话、英语和句内中英混读，例如「这个 weekend 我想去 hiking，你来吗？」。推理时用 `male` 或 `female` 选择音色，输出 24 kHz 单声道语音。
 
-## 试听
+## 浏览器离线合成与试听
+
+打开 [GitHub Pages](https://huyyxy.github.io/tiny-voca-mix/)，输入文本、选择音色并点击合成。首次联网下载双播音员 ONNX 模型、推理运行时和发音资源，完成后可断网刷新页面，继续合成新文本。缓存保存在当前浏览器中，清除站点数据后需重新下载。浏览器版沿用 pypinyin 和 eSpeak NG 发音，本地 Python 版使用训练时的 Misaki，部分读音可能不同。
 
 [在线对比男、女播音员的六段样音](https://huyyxy.github.io/tiny-voca-mix/)，包含普通话、英语和中英混读。
 

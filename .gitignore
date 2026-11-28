@@ -21,6 +21,7 @@ __pycache__/
 
 # Public browser export of the Vivian checkpoint
 !/web/assets/vivian.onnx
+!/web/assets/announcers.onnx
 
 /web/node_modules/
 /web/assets/ort/

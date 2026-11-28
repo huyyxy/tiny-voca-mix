@@ -1,11 +1,67 @@
 <!doctype html>
 <html lang="zh-CN">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>tiny-voca-mix 双播音员试听</title>
-<main>
+<style>
+  :root { color-scheme: light dark; }
+  body { max-width: 52rem; margin: 0 auto; padding: 2rem 1rem; font: 1rem/1.6 system-ui, sans-serif; }
+  h1 { margin: 0; }
+  h2 { font-size: 1.2rem; margin-bottom: 0; }
+  section { margin: 1.8rem 0; border-top: 1px solid #8888; }
+  section p { margin: .4rem 0 1rem; }
+  .voices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  figure { margin: 0; }
+  figcaption { margin-bottom: .3rem; }
+  audio { width: 100%; }
+  @media (max-width: 38rem) { .voices { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body><main>
   <h1>tiny-voca-mix 双播音员试听</h1>
-  <p>男、女播音员的普通话、英语和中英混读样音待补。</p>
-  <p><a href="https://github.com/huyyxy/tiny-voca-mix">使用 Misaki 训练和合成语音</a></p>
-</main>
+  <section>
+    <h2>普通话</h2>
+    <p>今天最低气温是负十度。</p>
+    <div class="voices">
+      <figure>
+        <figcaption>男播音员</figcaption>
+        <audio controls preload="none" aria-label="普通话 · 男播音员" src="audio/zh-male.wav"></audio>
+      </figure>
+      <figure>
+        <figcaption>女播音员</figcaption>
+        <audio controls preload="none" aria-label="普通话 · 女播音员" src="audio/zh-female.wav"></audio>
+      </figure>
+    </div>
+  </section>
+  <section>
+    <h2>英语</h2>
+    <p lang="en">Could you open the window, please?</p>
+    <div class="voices">
+      <figure>
+        <figcaption>男播音员</figcaption>
+        <audio controls preload="none" aria-label="英语 · 男播音员" src="audio/en-male.wav"></audio>
+      </figure>
+      <figure>
+        <figcaption>女播音员</figcaption>
+        <audio controls preload="none" aria-label="英语 · 女播音员" src="audio/en-female.wav"></audio>
+      </figure>
+    </div>
+  </section>
+  <section>
+    <h2>中英混读</h2>
+    <p>这个 weekend 我想去 hiking，你来吗？</p>
+    <div class="voices">
+      <figure>
+        <figcaption>男播音员</figcaption>
+        <audio controls preload="none" aria-label="中英混读 · 男播音员" src="audio/mixed-male.wav"></audio>
+      </figure>
+      <figure>
+        <figcaption>女播音员</figcaption>
+        <audio controls preload="none" aria-label="中英混读 · 女播音员" src="audio/mixed-female.wav"></audio>
+      </figure>
+    </div>
+  </section>
+  <footer><a href="https://github.com/huyyxy/tiny-voca-mix#在本地合成一句话">用自己的文本合成语音</a></footer>
+</main></body>
 </html>

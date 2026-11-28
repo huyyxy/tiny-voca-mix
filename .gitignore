@@ -9,6 +9,7 @@
 *.zip
 *.tar
 *.wav
+!/web/pages/audio/*.wav
 
 .env
 .env.*

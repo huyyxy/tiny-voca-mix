@@ -19,7 +19,7 @@ __pycache__/
 .ipynb_checkpoints/
 .DS_Store
 
-# Public browser export of the Vivian checkpoint
+# Tracked browser model exports
 !/web/assets/vivian.onnx
 !/web/assets/announcers.onnx
 

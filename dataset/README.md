@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | [29,820 条](train.jsonl) | [979 条](validation.jsonl) | [1,000 条](test.jsonl) |
 
-沿用原有 26,910 条的划分，新增 4,889 条英文按上游划分并入。男声与女声合成时均沿用同一句的 `id` 和 `split`。本目录的纯中文记录仅提供标识和划分。[Colab 输入包](../data/tiny-voca-mix-colab-31799.zip) 包含三类文本的完整正文。
+男声与女声合成时均沿用同一句的 `id` 和 `split`。本目录的纯中文记录仅提供标识和划分。[Colab 输入包](../data/tiny-voca-mix-colab-31799.zip) 包含三类文本的完整正文。
 
 ## 文本来源与使用条件
 
@@ -24,4 +24,4 @@ PYTHONPATH=src python scripts/annotate_corpus.py \
     data/tiny-voca-mix-qwen3-tts/inputs/corpus.jsonl dataset/phonemes/misaki.jsonl
 ```
 
-新训练由 Qwen3-TTS 的男女播音员各读全部 31,799 句。同一句的两段录音共享音素和重音。配对脚本按原句 ID 核对标注元数据与前端指纹，预处理再为每段录音单独计算音素时长。
+配音笔记本使用 Qwen3-TTS 为男、女播音员分别合成全部 31,799 句。同一句的两段录音共享音素和重音。配对脚本按原句 ID 核对标注元数据与前端指纹，预处理再为每段录音单独计算音素时长。

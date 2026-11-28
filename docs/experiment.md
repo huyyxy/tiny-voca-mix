@@ -43,4 +43,4 @@ CPU 进程从 24 kHz 单声道录音提取基频、能量和 80 维 Mel 特征�
 
 两种模式均需先准备好三个完整 ZIP。默认 `SEED = 20261113`，每批最多 16 段，补齐后的总帧数最多 4,000。每 500 步保存续训状态，每 10,000 步保留一份快照。实际完成步数以运行日志和检查点为准。
 
-输出位于 `MyDrive/tiny-voca-mix/tiny-voca-training/`。训练单元打印本次实验的检查点路径，并将日志写入 `logs/`。断线后用同一份数据、种子和训练配置依次重跑，训练单元会读取本次实验的 `checkpoints/last.pt`。生成语音使用同一目录下的 `inference.pt`。如末尾试听单元找不到文件，可在该单元中将 `checkpoint` 设为 `RUN / 'inference.pt'`，以沿用训练单元实际选定的目录。
+输出位于 `MyDrive/tiny-voca-mix/tiny-voca-training/`。训练单元打印本次实验的检查点路径，并将日志写入 `logs/`。断线后用同一份数据、种子和训练配置依次重跑，训练单元会读取本次实验的 `checkpoints/last.pt`。生成语音使用同一目录下的 `inference.pt`。末尾的试听和 ONNX 导出单元都从该目录读取权重。要在本地试听自己训练的模型，运行导出单元，将下载的 `announcers-web.zip` 中的 `announcers.onnx` 和 `announcers.json` 一起解压到 `web/assets/`，再按[本地合成说明](../README.md#在本地合成一句话)启动服务。

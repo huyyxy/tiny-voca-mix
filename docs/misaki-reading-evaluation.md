@@ -27,7 +27,7 @@
 
 ## 复现
 
-安装项目的 Misaki 依赖后，从仓库根目录运行。输入需包含完整中文正文，可从仓库的 Colab 输入包提取。指定 `--annotations` 时另逐句核对落盘的音素与重音。
+安装项目的 Misaki 依赖后，从仓库根目录运行。输入需包含完整中文正文，可从仓库的 Colab 输入包提取。指定 `--annotations` 时，脚本还会核对四组参考样本所在句子的音素与重音。
 
 ```sh
 unzip -o data/tiny-voca-mix-colab-31799.zip '*/inputs/corpus.jsonl' -d data
@@ -39,6 +39,6 @@ PYTHONPATH=src python scripts/evaluate_readings.py \
 
 最终标注指纹为 `85c0f8170fc3ea39f59ec8e089740aac5064c7f079466d83b7b805abf2ef3d0e`。已按完整清单重新生成 31,799 条标注。逐句与全量审查时冻结的新版输出核对，音素、编号和重音全部一致。
 
-四组冻结的参考位于 `tests/fixtures/misaki-*-references.jsonl`。结果中每一项保留原 ID、目标、期望读音、实际得分及通过状态。
+四组冻结的参考位于 `tests/fixtures/misaki-*-references.jsonl`。结果中每一项保留原 ID、目标、期望读音、实际输出及通过状态。
 
 在上述命令写出的 `/tmp/misaki-reading-results.jsonl` 中筛选 `"passed": false` 可找到与参考不一致的项目。

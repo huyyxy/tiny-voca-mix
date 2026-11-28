@@ -24,7 +24,7 @@ Misaki 0.9.4 将中文声调编码到韵母，逐音素标记英文重音。模�
 
 ## 在本地合成一句话
 
-在 Colab 运行最后的 ONNX 导出单元格，将下载包中的 `announcers.onnx` 和 `announcers.json` 解压到 `web/assets/`。两个音色共用一份模型。
+仓库已包含男、女播音员共用的 [ONNX 模型](web/assets/announcers.onnx) 和[配套元数据](web/assets/announcers.json)。从仓库根目录运行以下命令即可使用这份模型。输入 ZIP、模型和元数据的 SHA-256 见[校验清单](checksums.sha256)。
 
 ```bash
 python3.10 -m venv .venv

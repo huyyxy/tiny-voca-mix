@@ -1,0 +1,10 @@
+{
+  "name": "tiny-voca-mix-web",
+  "private": true,
+  "dependencies": {
+    "onnxruntime-web": "1.20.1"
+  },
+  "scripts": {
+    "prepare:wasm": "mkdir -p assets/ort && cp node_modules/onnxruntime-web/dist/ort.wasm.min.js node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.mjs node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm assets/ort/"
+  }
+}

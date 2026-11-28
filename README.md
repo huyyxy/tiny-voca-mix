@@ -22,20 +22,27 @@ Misaki 0.9.4 将中文声调编码到韵母，逐音素标记英文重音。模�
 
 ## 在本地合成一句话
 
-先从训练输出的 `checkpoints/` 目录取出 `inference.pt`，将下方路径换成实际位置。当前仓库提供训练材料，双播音员权重需由训练导出。
+在 Colab 运行最后的 ONNX 导出单元格，将下载包中的 `announcers.onnx` 和 `announcers.json` 解压到 `web/assets/`。两个音色共用一份模型。
 
 ```bash
 python3.10 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements-local.txt
-export PYTHONPATH="$PWD/src"
-
-python -m tiny_voca.local_infer --checkpoint /path/to/inference.pt \
-  --voice female --text '这个 weekend 我想去 hiking，你来吗？' --output outputs/mixed.wav
-python web/server.py --checkpoint /path/to/inference.pt
+python -m pip install -r requirements-misaki.txt
+# 首次准备 ONNX Runtime Web 的三个浏览器运行文件
+npm ci --prefix web
+npm run prepare:wasm --prefix web
+PYTHONPATH=src python web/server.py
 ```
 
-将 `--voice female` 改为 `--voice male` 可切换到男播音员。本地网页从已加载的检查点读取音色列表，与命令行共用 Python 推理入口。默认地址为 `http://127.0.0.1:8766/`。
+打开 `http://127.0.0.1:8766/` 选择男声或女声。本机 Python 服务用训练时的 Misaki 前端转换音素，浏览器用 ONNX Runtime Web 合成音频。准备好的浏览器运行文件位于 `web/assets/ort/`，之后可以删除 `web/node_modules/`。
+
+如需用 PyTorch 在本机合成，将训练输出的 `inference.pt` 放到 `models/announcers/`，再安装可选依赖：
+
+```bash
+python -m pip install -r requirements-local.txt
+PYTHONPATH=src python -m tiny_voca.local_infer --checkpoint models/announcers/inference.pt \
+  --voice female --text '这个 weekend 我想去 hiking，你来吗？' --output outputs/mixed.wav
+```
 
 [代码、文本与配音模型来源](NOTICE.md)
 

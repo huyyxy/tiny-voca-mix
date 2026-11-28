@@ -78,7 +78,7 @@ button.onclick = async () => {
           if (audio.src) URL.revokeObjectURL(audio.src);
           audio.src = URL.createObjectURL(new Blob([data.wav], {type: 'audio/wav'}));
           audio.hidden = false;
-          status.textContent = '合成完成。此浏览器已可离线使用。';
+          status.textContent = '合成完成。';
           button.disabled = false;
           audio.play().catch(() => {});
         }

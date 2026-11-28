@@ -3,81 +3,63 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>tiny-voca-mix 双播音员试听</title>
+<title>tiny-voca-mix 中英语音合成</title>
 <style>
-  :root { color-scheme: light dark; }
-  body { max-width: 52rem; margin: 0 auto; padding: 2rem 1rem; font: 1rem/1.6 system-ui, sans-serif; }
-  h1 { margin: 0; }
-  h2 { font-size: 1.2rem; margin-bottom: 0; }
-  section { margin: 1.8rem 0; border-top: 1px solid #8888; }
-  section p { margin: .4rem 0 1rem; }
-  .voices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-  textarea { width: 100%; box-sizing: border-box; font: inherit; padding: .65rem; }
-  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin: .6rem 0; }
-  button, select { font: inherit; }
-  progress { width: min(26rem, 100%); }
-  figure { margin: 0; }
-  figcaption { margin-bottom: .3rem; }
+  :root {
+    --paper: #f6f2ea; --ink: #1b1915; --muted: #6d665b; --line: #d9d2c4; --panel: #fffdf8;
+    --accent: #b4421f; --accent-ink: #fff; --ok: #2f6b3c;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --sans: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.55 var(--ui); }
+  main { max-width: 760px; margin: 0 auto; padding: 56px 20px 72px; }
+  header h1 { font: 600 44px/1.05 var(--sans); letter-spacing: -0.01em; margin: 0 0 14px; }
+  header p { margin: 0; color: var(--muted); max-width: 56ch; }
+  .panel { margin-top: 36px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  textarea { width: 100%; min-height: 150px; resize: vertical; border: 0; outline: 0; background: transparent; color: inherit;
+             font: 20px/1.5 var(--sans); padding: 4px; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; border-top: 1px solid var(--line); margin-top: 14px; padding-top: 14px; }
+  .speed { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); }
+  .speed input { width: 130px; accent-color: var(--accent); }
+  .speed output { font: 13px var(--mono); color: var(--ink); min-width: 4ch; }
+  #speak { margin-left: auto; min-width: 6em; font: 600 16px var(--ui); color: var(--accent-ink); background: var(--accent); border: 0;
+           border-radius: 10px; padding: 11px 22px; cursor: pointer; }
+  #speak:disabled { opacity: 0.45; cursor: default; }
+  #speak:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #download { margin: -8px 0 18px; }
+  #download progress { display: block; width: 100%; height: 8px; accent-color: var(--accent); }
+  #download-amount { display: block; margin-top: 5px; color: var(--muted); font: 13px var(--mono); }
   audio { width: 100%; }
-  @media (max-width: 38rem) { .voices { grid-template-columns: 1fr; } }
+  @media (max-width: 560px) {
+    header h1 { font-size: 34px; } main { padding-top: 36px; }
+
+    #speak { margin-left: 0; width: 100%; }
+  }
 </style>
 </head>
-<body><main>
-  <h1>tiny-voca-mix 双播音员语音合成</h1>
-  <section>
-    <h2><label for="text">输入要朗读的文本</label></h2>
-    <textarea id="text" rows="3" maxlength="2000">这个 weekend 我想去 hiking，你来吗？</textarea>
+<body>
+<main>
+  <header>
+    <h1>tiny-voca-mix</h1>
+    <p>tiny-voca 中英混读 · 本机 Misaki 语音合成</p>
+  </header>
+  <section class="panel" aria-label="语音合成">
+    <textarea id="text" aria-label="要合成的文本" maxlength="2000">这里是中央电视台，这里是中央电视台</textarea>
     <div class="controls">
-      <label>音色 <select id="voice"><option value="male">男播音员</option><option value="female">女播音员</option></select></label>
-      <label>语速 <input type="range" id="speed" min="0.7" max="1.4" step="0.05" value="1"><output id="rate">1.00</output></label>
+      <label>音色 <select id="voice"><option value="male">男播音员</option><option value="female" selected>女播音员</option></select></label>
+      <label class="speed">语速 <input type="range" id="speed" min="0.7" max="1.4" step="0.05" value="1"><output id="rate" for="speed">1.00</output></label>
       <button id="speak" type="button">合成</button>
     </div>
-    <p id="status" role="status">首次点击合成会下载模型和发音资源。完成后可断网输入新文本。</p>
-    <div id="download" hidden><progress id="download-bar" aria-label="离线资源下载进度"></progress> <span id="download-amount"></span></div>
-    <audio controls id="audio" aria-label="合成结果" hidden></audio>
   </section>
-  <section>
-    <h2>普通话</h2>
-    <p>今天最低气温是负十度。</p>
-    <div class="voices">
-      <figure>
-        <figcaption>男播音员</figcaption>
-        <audio controls preload="none" aria-label="普通话 · 男播音员" src="audio/zh-male.wav"></audio>
-      </figure>
-      <figure>
-        <figcaption>女播音员</figcaption>
-        <audio controls preload="none" aria-label="普通话 · 女播音员" src="audio/zh-female.wav"></audio>
-      </figure>
-    </div>
-  </section>
-  <section>
-    <h2>英语</h2>
-    <p lang="en">Could you open the window, please?</p>
-    <div class="voices">
-      <figure>
-        <figcaption>男播音员</figcaption>
-        <audio controls preload="none" aria-label="英语 · 男播音员" src="audio/en-male.wav"></audio>
-      </figure>
-      <figure>
-        <figcaption>女播音员</figcaption>
-        <audio controls preload="none" aria-label="英语 · 女播音员" src="audio/en-female.wav"></audio>
-      </figure>
-    </div>
-  </section>
-  <section>
-    <h2>中英混读</h2>
-    <p>这个 weekend 我想去 hiking，你来吗？</p>
-    <div class="voices">
-      <figure>
-        <figcaption>男播音员</figcaption>
-        <audio controls preload="none" aria-label="中英混读 · 男播音员" src="audio/mixed-male.wav"></audio>
-      </figure>
-      <figure>
-        <figcaption>女播音员</figcaption>
-        <audio controls preload="none" aria-label="中英混读 · 女播音员" src="audio/mixed-female.wav"></audio>
-      </figure>
-    </div>
-  </section>
-  <footer><a href="https://github.com/huyyxy/tiny-voca-mix#在本地合成一句话">本地运行说明</a></footer>
-</main><script src="./app.js"></script></body>
+  <p id="status" role="status">首次点击合成会下载模型和发音资源。完成后可断网输入新文本。</p>
+  <div id="download" hidden>
+    <progress id="download-bar" aria-label="离线资源下载进度"></progress>
+    <span id="download-amount"></span>
+  </div>
+  <audio controls id="audio" aria-label="合成结果" hidden></audio>
+</main>
+<script src="./app.js"></script>
+</body>
 </html>

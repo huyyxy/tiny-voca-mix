@@ -6,7 +6,7 @@ tiny-voca-mix 用同一个轻量 TTS 模型训练男、女两位双语播音员�
 
 打开 [GitHub Pages](https://huyyxy.github.io/tiny-voca-mix/)，输入文本、选择音色并点击合成。首次联网下载约 52 MB 离线资源（支持 gzip 流式解压的浏览器），包括双播音员 ONNX 模型、推理运行时和发音资源，完成后可断网刷新页面，继续合成新文本。缓存保存在当前浏览器中，清除站点数据后需重新下载。网页和训练共用 Misaki 0.9.4 及同一份音素映射代码。普通话沿用分词、词典、变调与儿化规则，美式英语沿用 Misaki 词典、训练时的 spaCy 英语模型和 eSpeak NG 回退。
 
-[在线对比男、女播音员的六段样音](https://huyyxy.github.io/tiny-voca-mix/)，包含普通话、英语和中英混读。
+[在线对比男、女播音员的六段样音](https://huyyxy.github.io/tiny-voca-mix/samples.html)，包含普通话、英语和中英混读。
 
 ## 从文本到双播音员检查点
 

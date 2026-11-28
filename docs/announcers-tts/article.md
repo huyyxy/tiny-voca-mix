@@ -36,7 +36,7 @@
 
 ## 试听
 
-[在线对比男、女播音员的样音](https://huyyxy.github.io/tiny-voca-mix/)。两种音色分别朗读以下三句文本。
+[在线对比男、女播音员的样音](https://huyyxy.github.io/tiny-voca-mix/samples.html)。两种音色分别朗读以下三句文本。
 
 | 类型 | 文本 | 可听辨的位置 |
 | --- | --- | --- |

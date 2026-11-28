@@ -8,7 +8,7 @@ import shutil
 import subprocess
 import tarfile
 import tempfile
-from zipfile import ZIP_DEFLATED, ZipFile
+from pages_misaki import build_frontend
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web"
@@ -34,12 +34,6 @@ PACKAGES = {
          "wasm/espeak-ng.wasm", "espeak-ng-data/manifest.json",
          "espeak-ng-data/core.bin.gz", "espeak-ng-data/en_dict.gz", "LICENSE"],
     ),
-}
-WHEELS = {
-    "b9/7b/4cabc76fcc21c3c7d5c671d8783984d30ac9d3bb387c4ba784fca3cdfa3a/pypinyin-0.55.0-py2.py3-none-any.whl":
-        "d53b1e8ad2cdb815fb2cb604ed3123372f5a28c6f447571244aca36fc62a286f",
-    "d6/5b/545e9267a1cc080c8a1be2746113a063e34bcdd0f5173fd665a5c13cb234/num2words-0.5.14-py3-none-any.whl":
-        "1c8e5b00142fc2966fd8d685001e36c4a9911e070d1b120e1beb721fa1edb33d",
 }
 
 
@@ -69,18 +63,7 @@ def build(site, downloads):
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(tar.extractfile("package/" + member).read())
 
-    with ZipFile(assets / "frontend.zip", "w", ZIP_DEFLATED) as frontend:
-        frontend.writestr("tiny_voca/__init__.py", "")
-        for source in (WEB / "offline" / "text.py", WEB / "offline" / "mandarin.py",
-                       *(ROOT / "src" / "tiny_voca" / name for name in ("zh_text.py", "en_text.py", "context_en.py"))):
-            frontend.write(source, "tiny_voca/" + source.name)
-        for wheel, digest in WHEELS.items():
-            path = downloads / Path(wheel).name
-            download("https://files.pythonhosted.org/packages/" + wheel, path, "sha256", bytes.fromhex(digest))
-            with ZipFile(path) as package:
-                for entry in package.namelist():
-                    if not entry.endswith("/"):
-                        frontend.writestr(entry, package.read(entry))
+    build_frontend(ROOT, assets, downloads, download)
 
     template = (WEB / "sw.js").read_text()
     digest = hashlib.sha256(template.encode())

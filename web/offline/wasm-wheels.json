@@ -1,0 +1,9 @@
+{
+  "blis-1.2.0-cp312-cp312-pyodide_2024_0_wasm32.whl": "b09b4a8fbac601a10be94d9de5d3e60d21503f89e45b7caaecaf9140df313e5c",
+  "cymem-2.0.11-cp312-cp312-pyodide_2024_0_wasm32.whl": "18c0ccbc0166ecdddcb64e912a60ab2f3c64555408abcfd607cbbe580697f16f",
+  "murmurhash-1.0.12-cp312-cp312-pyodide_2024_0_wasm32.whl": "74fae2802a9252027476cc29c9add7b13c50022ff656badc4f2a83db8fc7fc49",
+  "preshed-3.0.9-cp312-cp312-pyodide_2024_0_wasm32.whl": "018ea6d19fcf9c8a52bb5df961e9ab7a5da8de8e417c1415ab8c82371483e99c",
+  "spacy-3.8.6-cp312-cp312-pyodide_2024_0_wasm32.whl": "55176bbb62c394ff4fe7ea9a2529bc240807ec95e63b355144f57d67545ad582",
+  "srsly-2.5.1-cp312-cp312-pyodide_2024_0_wasm32.whl": "9e4be1abdc64004a5739574464d02a941658ebd265b12721548c99e18ee626b2",
+  "thinc-8.3.4-cp312-cp312-pyodide_2024_0_wasm32.whl": "6de73db83fc80850750cf91497b809f58958c00dcde9fbb9c9c084dd7dc034da"
+}

@@ -12,4 +12,6 @@
 
 ## 发音前端
 
-训练及本地推理使用 Misaki 的普通话与美式英语前端。普通话使用 jieba 和 pypinyin，英语使用 spaCy 模型和 eSpeak NG 回退。[Misaki](https://github.com/hexgrad/misaki) · [spaCy](https://spacy.io/) · [eSpeak NG](https://github.com/espeak-ng/espeak-ng)
+训练、本地推理和离线网页均使用 Misaki 的普通话与美式英语前端。普通话使用 jieba 和 pypinyin，英语使用 spaCy 模型和 eSpeak NG 回退。[Misaki](https://github.com/hexgrad/misaki) · [spaCy](https://spacy.io/) · [eSpeak NG](https://github.com/espeak-ng/espeak-ng)
+
+网页使用 Pyodide 和 spaCy 3.8.6 的 WebAssembly 构建加载训练使用的英语模型 en_core_web_sm 3.7.1。本地训练环境使用 spaCy 3.7.5。浏览器端沿用 Misaki 的 eSpeak 音素转换规则，通过 WebAssembly 调用美式英语回退。[Pyodide](https://github.com/pyodide/pyodide) · [spaCy WebAssembly 构建来源](https://github.com/krmanik/misaki-wasm/tree/b624ac897d4bb514f2386b18d3789a26b68b8eeb) · [英语模型](https://github.com/explosion/spacy-models/releases/tag/en_core_web_sm-3.7.1)

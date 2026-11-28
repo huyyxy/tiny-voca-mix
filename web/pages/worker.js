@@ -11,10 +11,12 @@ async function initialize() {
     fetch(asset('frontend.zip')).then(response => response.arrayBuffer()),
     fetch(asset('announcers.json')).then(response => response.json()),
   ]);
+  const packages = await fetch(asset('runtime.json')).then(response => response.json());
+  await py.loadPackage(packages);
   config = metadata;
   espeak.setVoice('en-us');
   py.registerJsModule('browser_speech', {
-    english_ipa: word => espeak.phonemes(word, {separator: '_'}),
+    english_ipa: word => espeak.phonemes(word, {tie: true, separator: '^'}),
   });
   py.unpackArchive(archive, 'zip', {extractDir: '/frontend'});
   py.runPython(`

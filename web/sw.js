@@ -2,9 +2,10 @@
 const prefix = 'vivian-pages-' + self.registration.scope + '-';
 const cacheName = prefix + '__VERSION__';
 const sizes = /* FILE SIZES */ {};
+const packed = typeof DecompressionStream === 'function' ? /* PACKED SIZES */ {} : {};
 const urls = new Set(Object.keys(sizes).map(path => new URL(path, self.registration.scope).href));
 const index = new URL('index.html', self.registration.scope).href;
-const total = Object.values(sizes).reduce((sum, size) => sum + size, 0);
+const total = Object.entries(sizes).reduce((sum, [path, size]) => sum + (packed[path] || size), 0);
 let received = 0;
 let lastReport = -Infinity;
 
@@ -28,19 +29,25 @@ self.addEventListener('message', event => {
 });
 
 async function cacheFile(cache, url, signal) {
-  const response = await fetch(url, {cache: 'reload', signal});
+  const path = url.slice(self.registration.scope.length);
+  const compressed = Object.hasOwn(packed, path);
+  const response = await fetch(compressed ? url + '.pack' : url, {cache: 'reload', signal});
   if (!response.ok || !response.body) throw Error('Download failed: ' + url);
-  const reader = response.clone().body.getReader();
-  // Count decoded bytes as they arrive, while Cache Storage writes the original response.
-  async function countBytes() {
-    for (;;) {
-      const {done, value} = await reader.read();
-      if (done) return;
-      received += value.byteLength;
+  const counted = response.body.pipeThrough(new TransformStream({
+    async transform(chunk, controller) {
+      received += chunk.byteLength;
+      controller.enqueue(chunk);
       await reportProgress();
     }
-  }
-  await Promise.all([cache.put(url, response), countBytes()]);
+  }));
+  const contentTypes = {wasm: 'application/wasm', js: 'text/javascript', mjs: 'text/javascript',
+                        wav: 'audio/wav', json: 'application/json'};
+  const headers = new Headers(response.headers);
+  headers.delete('content-encoding');
+  headers.set('content-length', sizes[path]);
+  if (compressed) headers.set('content-type', contentTypes[path.split('.').pop()] || 'application/octet-stream');
+  const body = compressed ? counted.pipeThrough(new DecompressionStream('gzip')) : counted;
+  await cache.put(url, new Response(body, {headers}));
 }
 
 self.addEventListener('install', event => {

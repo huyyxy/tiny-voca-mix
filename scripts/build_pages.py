@@ -1,6 +1,7 @@
 """Assemble the self-contained GitHub Pages site in a new output directory."""
 import argparse
 import base64
+import gzip
 import hashlib
 import json
 from pathlib import Path
@@ -68,13 +69,22 @@ def build(site, downloads):
     template = (WEB / "sw.js").read_text()
     digest = hashlib.sha256(template.encode())
     sizes = {}
+    packed = {}
     for path in sorted(site.rglob("*")):
         if path.is_file():
             url = path.relative_to(site).as_posix()
             sizes[url] = path.stat().st_size
-            digest.update(url.encode() + hashlib.sha256(path.read_bytes()).digest())
+            data = path.read_bytes()
+            digest.update(url.encode() + hashlib.sha256(data).digest())
+            if len(data) >= 16384 and path.suffix not in (".gz", ".zip"):
+                payload = gzip.compress(data, compresslevel=9, mtime=0)
+                if len(payload) < 0.95 * len(data):
+                    # Opaque suffix keeps static hosts from decoding the payload in transit.
+                    path.with_name(path.name + ".pack").write_bytes(payload)
+                    packed[url] = len(payload)
     (site / "sw.js").write_text(template.replace("__VERSION__", digest.hexdigest()[:16])
-                                .replace("/* FILE SIZES */ {}", json.dumps(sizes)))
+                                .replace("/* FILE SIZES */ {}", json.dumps(sizes))
+                                .replace("/* PACKED SIZES */ {}", json.dumps(packed)))
 
 
 if __name__ == "__main__":

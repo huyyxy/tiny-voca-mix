@@ -10,15 +10,17 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def evaluation_rows(path):
+def evaluation_rows(path, all_sentences=False):
     ids = {json.loads(line)["id"] for ref in (ROOT / "tests/fixtures").glob("misaki-*-references.jsonl")
            for line in ref.read_text().splitlines()}
     with ZipFile(path) as archive:
         def rows(name):
             member, = [p for p in archive.namelist() if p.endswith("/" + name)]
             with archive.open(member) as stream:
-                return {r["id"]: r for r in map(json.loads, stream) if r["id"] in ids}
+                return {r["id"]: r for r in map(json.loads, stream) if all_sentences or r["id"] in ids}
         texts, labels = rows("corpus.jsonl"), rows("misaki.jsonl")
+    if all_sentences:
+        ids = texts.keys()
     assert ids == texts.keys() == labels.keys()
     return [(texts[key], labels[key]) for key in sorted(ids)]
 
@@ -40,8 +42,8 @@ def synthesize(page, text, voice):
     print(f"{voice}: {text} ({frames} frames)", flush=True)
 
 
-def check(url, archive):
-    cases = evaluation_rows(archive)
+def check(url, archive, all_sentences=False):
+    cases = evaluation_rows(archive, all_sentences)
     with sync_playwright() as tools:
         browser = tools.chromium.launch(channel="chrome")
         context = browser.new_context()
@@ -61,8 +63,8 @@ def check(url, archive):
         fallback = json.loads((ROOT / "tests/fixtures/pages-misaki-fallback.json").read_text())
         assert worker.evaluate("t => JSON.parse(phonemize(t))", fallback["text"]) == [
             fallback["tokens"], fallback["stress"]], "eSpeak fallback differs from native Misaki"
-        for start in range(0, len(cases), 20):
-            batch = cases[start:start+20]
+        for start in range(0, len(cases), 128):
+            batch = cases[start:start+128]
             actual = worker.evaluate(
                 "texts => texts.map(t => JSON.parse(phonemize(t)))",
                 [record["text"] for record, _ in batch])
@@ -79,5 +81,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("url")
     parser.add_argument("training_zip", type=Path)
+    parser.add_argument("--all-sentences", action="store_true", help="Compare every saved training annotation")
     args = parser.parse_args()
-    check(args.url, args.training_zip)
+    check(args.url, args.training_zip, args.all_sentences)

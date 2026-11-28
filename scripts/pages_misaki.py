@@ -2,14 +2,16 @@
 import ast
 from importlib.metadata import distribution
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import shutil
 from zipfile import ZipFile, ZIP_DEFLATED
 
 WHEELHOUSE = ("https://raw.githubusercontent.com/krmanik/misaki-wasm/"
               "b624ac897d4bb514f2386b18d3789a26b68b8eeb/wheelhouse/pyodide-cp312/")
 PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/"
-RUNTIME = "numpy regex pydantic setuptools jinja2 requests wrapt packaging tqdm smart-open pyyaml click rich pygments".split()
+RUNTIME = ["numpy", "regex", "packaging", "typing-extensions", "tqdm"]
+# Misaki uses tok2vec and tagger. Exclude all other English model components.
+UNUSED_PIPES = ("ner", "parser", "senter", "lemmatizer", "attribute_ruler")
 
 
 def needed(path):
@@ -21,6 +23,8 @@ def needed(path):
     if parts[0] == "pypinyin_dict":
         return (path.name == "__init__.py" and len(parts) <= 3
                 or path.match("phrase_pinyin_data/large_pinyin*.py"))
+    if parts[0] == "en_core_web_sm" and any(part in UNUSED_PIPES for part in parts):
+        return False
     if parts[0] == "jieba":
         return len(parts) == 2 or parts[1] in ("finalseg", "posseg")
     if parts[0] == "misaki":
@@ -46,7 +50,7 @@ def build_frontend(root, assets, downloads, download):
         todo.extend(info["depends"])
     (assets / "runtime.json").write_text(json.dumps(RUNTIME))
 
-    with ZipFile(assets / "frontend.zip", "w", ZIP_DEFLATED) as archive:
+    with ZipFile(assets / "frontend.zip", "w", ZIP_DEFLATED, compresslevel=9) as archive:
         archive.writestr("tiny_voca/__init__.py", "")
         for name in ("text", "zh_text", "en_text", "context_en"):
             archive.write(root / "src/tiny_voca" / (name + ".py"), "tiny_voca/" + name + ".py")
@@ -56,7 +60,14 @@ def build_frontend(root, assets, downloads, download):
             dist = distribution(requirement.split("==")[0].split(" @ ")[0])
             for path in dist.files:
                 if needed(path) and dist.locate_file(path).is_file():
-                    archive.write(dist.locate_file(path), str(path))
+                    if str(path) == "misaki/en.py":
+                        # enable= still loads unused component weights. Exclude them at load time.
+                        original = "spacy.load(name, enable=components)"
+                        source = dist.locate_file(path).read_text()
+                        assert source.count(original) == 1
+                        archive.writestr(str(path), source.replace(original, f"spacy.load(name, exclude={UNUSED_PIPES!r})"))
+                    else:
+                        archive.write(dist.locate_file(path), str(path))
         # Retain Misaki's exact IPA conversion; only the eSpeak library binding
         # changes from native ctypes to the en-us WebAssembly instance.
         source = distribution("misaki").locate_file("misaki/espeak.py").read_text()
@@ -67,10 +78,34 @@ def build_frontend(root, assets, downloads, download):
                                  if getattr(node, "name", "") != "__init__")
         adapter = (offline / "espeak_binding.py").read_text()
         archive.writestr("misaki/espeak.py", adapter + "\nclass EspeakFallback(BrowserFallback):\n" + implementation)
+        # spaCy and Thinc use Pydantic's v1 compatibility API. It is pure Python.
+        info = lock["pydantic"]
+        path = downloads / info["file_name"]
+        download(PYODIDE + path.name, path, "sha256", bytes.fromhex(info["sha256"]))
+        with ZipFile(path) as wheel:
+            archive.writestr("pydantic/__init__.py", "from .v1 import *\n")
+            for member in wheel.namelist():
+                if (member.startswith("pydantic/v1/") and member.endswith(".py")) or "LICENSE" in member:
+                    archive.writestr(member, wheel.read(member))
         for filename, digest in json.loads((offline / "wasm-wheels.json").read_text()).items():
             path = downloads / filename
             download(WHEELHOUSE + filename, path, "sha256", bytes.fromhex(digest))
             with ZipFile(path) as wheel:
                 for entry in wheel.infolist():
-                    if not entry.is_dir() and not {"tests", "test", "__pycache__"}.intersection(Path(entry.filename).parts):
-                        archive.writestr(entry.filename, wheel.read(entry))
+                    member = PurePosixPath(entry.filename)
+                    if entry.is_dir() or {"tests", "test", "__pycache__"}.intersection(member.parts):
+                        continue
+                    if member.suffix in (".cpp", ".c", ".h", ".hpp", ".pxd", ".pyx", ".pyi"):
+                        continue
+                    if member.parts[:2] == ("spacy", "lang") and len(member.parts) > 3 and member.parts[2] != "en":
+                        continue
+                    if entry.filename.startswith("spacy/cli/"):
+                        continue
+                    data = wheel.read(entry)
+                    if entry.filename == "spacy/__init__.py":
+                        # Importing CLI info eagerly pulls in registry download, templating,
+                        # packaging and console tooling. Pages only calls spacy.load().
+                        cli_import = b"from .cli.info import info  # noqa: F401"
+                        assert data.count(cli_import) == 1
+                        data = data.replace(cli_import, b"")
+                    archive.writestr(entry.filename, data)

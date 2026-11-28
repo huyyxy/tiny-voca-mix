@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def evaluation_rows(path, all_sentences=False):
     ids = {json.loads(line)["id"] for ref in (ROOT / "tests/fixtures").glob("misaki-*-references.jsonl")
            for line in ref.read_text().splitlines()}
+    ids.update(json.loads((ROOT / "tests/fixtures/pages-misaki-punctuation.json").read_text()))
     with ZipFile(path) as archive:
         def rows(name):
             member, = [p for p in archive.namelist() if p.endswith("/" + name)]

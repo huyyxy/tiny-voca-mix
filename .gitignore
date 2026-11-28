@@ -20,7 +20,6 @@ __pycache__/
 .DS_Store
 
 # Tracked browser model exports
-!/web/assets/vivian.onnx
 !/web/assets/announcers.onnx
 
 /web/node_modules/

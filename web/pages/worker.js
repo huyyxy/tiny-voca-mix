@@ -2,6 +2,17 @@ const asset = path => new URL('assets/' + path, self.location.href).href;
 importScripts(asset('pyodide/pyodide.js'), asset('ort/dist/ort.wasm.min.js'));
 
 let session, config, phonemize;
+let preparationStarted, preparationMs = 0;
+
+function beginLanguage(language) {
+  preparationStarted = performance.now();
+  postMessage({status: `首次使用${language}，正在准备${language}发音…`});
+}
+
+function endLanguage() {
+  preparationMs += performance.now() - preparationStarted;
+  postMessage({status: '正在合成语音…'});
+}
 
 async function initialize() {
   const {createEspeak} = await import(asset('espeak/dist/browser.js'));
@@ -17,6 +28,7 @@ async function initialize() {
   config = metadata;
   espeak.setVoice('en-us');
   py.registerJsModule('browser_speech', {
+    begin_language: beginLanguage, end_language: endLanguage,
     english_ipa: word => espeak.phonemes(word, {tie: true, separator: '^'}),
   });
   postMessage({status: '首次合成：正在解压发音词典…'});
@@ -25,6 +37,27 @@ async function initialize() {
 import sys, json
 sys.path.insert(0, '/frontend')
 from tiny_voca import text
+from browser_speech import begin_language, end_language
+
+def prepare_mandarin():
+    from jieba import posseg
+    text._mandarin()
+    posseg.dt.tokenizer.initialize()
+
+def on_first_use(name, language, prepare):
+    original = getattr(text, name)
+    def first(part):
+        begin_language(language)
+        try:
+            prepare()
+            setattr(text, name, original)
+        finally:
+            end_language()
+        return original(part)
+    setattr(text, name, first)
+
+on_first_use('_mandarin_units', '中文', prepare_mandarin)
+on_first_use('_english_units', '英文', text._american)
 
 def phonemize_json(phrase):
     try:
@@ -38,7 +71,7 @@ def phonemize_json(phrase):
   phonemize = py.globals.get('phonemize_json');
   ort.env.wasm.numThreads = 1;
   ort.env.wasm.wasmPaths = asset('ort/dist/');
-  postMessage({status: '首次合成：正在加载双音色模型…'});
+  postMessage({status: '正在加载语音模型…'});
   session = await ort.InferenceSession.create(asset('announcers.onnx'), {executionProviders: ['wasm']});
 }
 
@@ -67,16 +100,14 @@ function scalar(value) {
   return new ort.Tensor('float32', Float32Array.of(value), [1]);
 }
 
-async function speak(text, speed, voice, firstSynthesis) {
+async function speak(text, speed, voice) {
   const speaker = config.voices.indexOf(voice);
   if (speaker < 0) throw Error("未知音色");
   if (!/[.!?…,;:。！？；：、]$/u.test(text)) text += '.';
   const pieces = text.split(/(?<=[。！？!?…])|(?<=\.)\s+/u).filter(piece => piece.trim());
   const clips = [];
-  if (firstSynthesis) postMessage({status: '首次合成：正在准备文本读音…'});
   for (const piece of pieces) {
     for (const [ids, stress] of utterances(piece)) {
-      if (firstSynthesis && !clips.length) postMessage({status: '首次合成：正在生成第一段语音…'});
       const result = await session.run({
         tokens: ints(ids, [1, ids.length]), stress: ints(stress, [1, ids.length]),
         voice: ints([speaker], [1]), speed: scalar(speed), pitch_shift: scalar(0), pitch_range: scalar(1),
@@ -114,14 +145,15 @@ async function speak(text, speed, voice, firstSynthesis) {
   return wav;
 }
 
-let hasSynthesized = false;
 self.onmessage = async ({data}) => {
   try {
     if (!session) await initialize();
-    if (hasSynthesized) postMessage({status: '正在浏览器中合成…'});
-    const wav = await speak(data.text, data.speed, data.voice, !hasSynthesized);
-    hasSynthesized = true;
-    postMessage({wav}, [wav]);
+    postMessage({status: '正在合成语音…'});
+    preparationMs = 0;
+    const started = performance.now();
+    const wav = await speak(data.text, data.speed, data.voice);
+    const synthesisMs = Math.round(performance.now() - started - preparationMs);
+    postMessage({wav, synthesisMs}, [wav]);
   } catch (error) {
     postMessage({error: error.message || String(error)});
   }

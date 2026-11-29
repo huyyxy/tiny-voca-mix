@@ -63,7 +63,7 @@ button.onclick = async () => {
   try {
     await prepareOffline();
     if (!worker) {
-      status.textContent = '首次合成：正在启动本机语音引擎…';
+      status.textContent = '正在初始化发音环境…';
       worker = new Worker('./worker.js');
       worker.onerror = event => {
         worker.terminate();
@@ -79,7 +79,7 @@ button.onclick = async () => {
           if (audio.src) URL.revokeObjectURL(audio.src);
           audio.src = URL.createObjectURL(new Blob([data.wav], {type: 'audio/wav'}));
           audio.hidden = false;
-          status.textContent = '合成完成。';
+          status.textContent = `合成完成，用时 ${data.synthesisMs} 毫秒`;
           button.disabled = false;
           audio.play().catch(() => {});
         }

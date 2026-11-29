@@ -12,12 +12,14 @@ async function initialize() {
     fetch(asset('announcers.json')).then(response => response.json()),
   ]);
   const packages = await fetch(asset('runtime.json')).then(response => response.json());
+  postMessage({status: '首次合成：正在加载发音组件…'});
   await py.loadPackage(packages);
   config = metadata;
   espeak.setVoice('en-us');
   py.registerJsModule('browser_speech', {
     english_ipa: word => espeak.phonemes(word, {tie: true, separator: '^'}),
   });
+  postMessage({status: '首次合成：正在解压发音词典…'});
   py.unpackArchive(archive, 'zip', {extractDir: '/frontend'});
   py.runPython(`
 import sys, json
@@ -36,6 +38,7 @@ def phonemize_json(phrase):
   phonemize = py.globals.get('phonemize_json');
   ort.env.wasm.numThreads = 1;
   ort.env.wasm.wasmPaths = asset('ort/dist/');
+  postMessage({status: '首次合成：正在加载双音色模型…'});
   session = await ort.InferenceSession.create(asset('announcers.onnx'), {executionProviders: ['wasm']});
 }
 
@@ -64,14 +67,16 @@ function scalar(value) {
   return new ort.Tensor('float32', Float32Array.of(value), [1]);
 }
 
-async function speak(text, speed, voice) {
+async function speak(text, speed, voice, firstSynthesis) {
   const speaker = config.voices.indexOf(voice);
   if (speaker < 0) throw Error("未知音色");
   if (!/[.!?…,;:。！？；：、]$/u.test(text)) text += '.';
   const pieces = text.split(/(?<=[。！？!?…])|(?<=\.)\s+/u).filter(piece => piece.trim());
   const clips = [];
+  if (firstSynthesis) postMessage({status: '首次合成：正在准备文本读音…'});
   for (const piece of pieces) {
     for (const [ids, stress] of utterances(piece)) {
+      if (firstSynthesis && !clips.length) postMessage({status: '首次合成：正在生成第一段语音…'});
       const result = await session.run({
         tokens: ints(ids, [1, ids.length]), stress: ints(stress, [1, ids.length]),
         voice: ints([speaker], [1]), speed: scalar(speed), pitch_shift: scalar(0), pitch_range: scalar(1),
@@ -109,14 +114,13 @@ async function speak(text, speed, voice) {
   return wav;
 }
 
+let hasSynthesized = false;
 self.onmessage = async ({data}) => {
   try {
-    if (!session) {
-      postMessage({status: '正在启动本机模型…'});
-      await initialize();
-    }
-    postMessage({status: '正在浏览器中合成…'});
-    const wav = await speak(data.text, data.speed, data.voice);
+    if (!session) await initialize();
+    if (hasSynthesized) postMessage({status: '正在浏览器中合成…'});
+    const wav = await speak(data.text, data.speed, data.voice, !hasSynthesized);
+    hasSynthesized = true;
     postMessage({wav}, [wav]);
   } catch (error) {
     postMessage({error: error.message || String(error)});

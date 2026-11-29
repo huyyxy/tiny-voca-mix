@@ -14,6 +14,8 @@ async function prepareOffline() {
   const sw = navigator.serviceWorker;
   if (sw.controller && !navigator.onLine) return;
 
+  const registration = await sw.register('./sw.js');
+  if (sw.controller) return;
   status.textContent = '正在下载双播音员模型和离线资源…';
   download.hidden = false;
   bar.removeAttribute('value');
@@ -28,8 +30,6 @@ async function prepareOffline() {
   }
   sw.addEventListener('message', updateProgress);
   try {
-    const registration = await sw.register('./sw.js');
-    if (sw.controller) return;
     const installing = registration.installing || registration.waiting || registration.active;
     if (!installing) throw Error('离线资源未安装，请联网后重试。');
     installing.postMessage({type: 'get-download-progress'});
@@ -63,6 +63,7 @@ button.onclick = async () => {
   try {
     await prepareOffline();
     if (!worker) {
+      status.textContent = '首次合成：正在启动本机语音引擎…';
       worker = new Worker('./worker.js');
       worker.onerror = event => {
         worker.terminate();

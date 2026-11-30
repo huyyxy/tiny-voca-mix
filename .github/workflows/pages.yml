@@ -13,6 +13,7 @@ on:
       - 'src/tiny_voca/zh_text.py'
       - 'src/tiny_voca/context_en.py'
       - 'src/tiny_voca/text.py'
+      - 'src/tiny_voca/sentences.py'
       - 'scripts/build_pages.py'
       - 'scripts/pages_misaki.py'
       - '.github/workflows/pages.yml'

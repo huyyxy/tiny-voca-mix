@@ -4,7 +4,7 @@ import re
 from .text import LANGUAGE
 
 _SPACE = re.compile("[\\s" + chr(0xFEFF) + "]+")    # JavaScript's \s, which the demo uses, takes U+FEFF too
-_SENTENCE_END = re.compile(r"""(?:(?<=[.!?…])|(?<=[.!?…]["')\]]))\s+(?=["'(\[]?[A-Z0-9])""")
+_SENTENCE_END = re.compile(r"""(?<=[。！？!?…])\s*|(?:(?<=\.)|(?<=[.!?…]["')\]]))\s+""")
 # Mandarin is written without spaces, so a sentence ends right after its mark.
 _ZH_SENTENCE_END = re.compile(r"(?<=[。！？…!?])")
 _ZH_CLAUSE_END = re.compile(r"(?<=[，,；;：:、—])")

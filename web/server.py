@@ -36,7 +36,8 @@ def phone_chunks(text, limit):
         for part in parts:
             yield from split(part)
 
-    return [chunk for piece in sentences(finished(text)) for chunk in split(piece)]
+    return [[ids, stress, index == 0] for piece in sentences(finished(text))
+            for index, (ids, stress) in enumerate(split(piece))]
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -54,6 +55,7 @@ class Handler(BaseHTTPRequestHandler):
             resources = {
                 "/app.js": (PAGE.with_name("browser.js"), "application/javascript"),
                 "/worker.js": (PAGE.with_name("worker.js"), "application/javascript"),
+                "/sentence-pause.js": (PAGE.parent / "pages" / "sentence-pause.js", "application/javascript"),
                 "/model.onnx": (ASSETS / "announcers.onnx", "application/octet-stream"),
                 "/model.json": (ASSETS / "announcers.json", "application/json"),
                 "/ort.wasm.min.js": (ORT / "ort.wasm.min.js", "application/javascript"),

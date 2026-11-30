@@ -1,7 +1,7 @@
 const asset = path => new URL('assets/' + path, self.location.href).href;
-importScripts(asset('pyodide/pyodide.js'), asset('ort/dist/ort.wasm.min.js'));
+importScripts('sentence-pause.js', asset('pyodide/pyodide.js'), asset('ort/dist/ort.wasm.min.js'));
 
-let session, config, phonemize;
+let session, config, phonemize, splitSentences;
 let preparationStarted, preparationMs = 0;
 
 function beginLanguage(language) {
@@ -37,6 +37,7 @@ async function initialize() {
 import sys, json
 sys.path.insert(0, '/frontend')
 from tiny_voca import text
+from tiny_voca.sentences import finished, sentences
 from browser_speech import begin_language, end_language
 
 def prepare_mandarin():
@@ -59,6 +60,9 @@ def on_first_use(name, language, prepare):
 on_first_use('_mandarin_units', '中文', prepare_mandarin)
 on_first_use('_english_units', '英文', text._american)
 
+def sentences_json(phrase):
+    return json.dumps(sentences(finished(phrase)))
+
 def phonemize_json(phrase):
     try:
         result = text.phonemize(phrase)
@@ -69,6 +73,7 @@ def phonemize_json(phrase):
   const symbols = JSON.parse(py.runPython('json.dumps(text.SYMBOLS)'));
   if (JSON.stringify(symbols) !== JSON.stringify(config.symbols)) throw Error('模型与浏览器音素表不匹配');
   phonemize = py.globals.get('phonemize_json');
+  splitSentences = py.globals.get('sentences_json');
   ort.env.wasm.numThreads = 1;
   ort.env.wasm.wasmPaths = asset('ort/dist/');
   postMessage({status: '正在加载语音模型…'});
@@ -103,16 +108,18 @@ function scalar(value) {
 async function speak(text, speed, voice) {
   const speaker = config.voices.indexOf(voice);
   if (speaker < 0) throw Error("未知音色");
-  if (!/[.!?…,;:。！？；：、]$/u.test(text)) text += '.';
-  const pieces = text.split(/(?<=[。！？!?…])|(?<=\.)\s+/u).filter(piece => piece.trim());
+  const pieces = JSON.parse(splitSentences(text));
   const clips = [];
   for (const piece of pieces) {
+    let startsSentence = true;
     for (const [ids, stress] of utterances(piece)) {
       const result = await session.run({
         tokens: ints(ids, [1, ids.length]), stress: ints(stress, [1, ids.length]),
         voice: ints([speaker], [1]), speed: scalar(speed), pitch_shift: scalar(0), pitch_range: scalar(1),
       });
+      if (startsSentence) addSentencePause(clips, result.audio.data, config.sample_rate);
       clips.push(result.audio.data);
+      startsSentence = false;
     }
   }
   if (!clips.length) throw Error('请输入可朗读的中文、英文或数字。');

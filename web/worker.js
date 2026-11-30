@@ -1,4 +1,4 @@
-importScripts('/ort.wasm.min.js');
+importScripts('/sentence-pause.js', '/ort.wasm.min.js');
 ort.env.wasm.numThreads = 1;
 ort.env.wasm.wasmPaths = new URL('/', self.location.href).href;
 let session, config;
@@ -19,11 +19,12 @@ async function speak(text, speed, voice) {
   const speaker = config.voices.indexOf(voice);
   if (speaker < 0) throw Error('未知音色');
   const clips = [];
-  for (const [ids, stress] of chunks) {
+  for (const [ids, stress, startsSentence] of chunks) {
     const result = await session.run({
       tokens: ints(ids, [1, ids.length]), stress: ints(stress, [1, ids.length]),
       voice: ints([speaker], [1]), speed: scalar(speed), pitch_shift: scalar(0), pitch_range: scalar(1),
     });
+    if (startsSentence) addSentencePause(clips, result.audio.data, config.sample_rate);
     clips.push(result.audio.data);
   }
   if (!clips.length) throw Error('请输入可朗读的中文、英文或数字。');

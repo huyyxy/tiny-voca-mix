@@ -79,7 +79,7 @@ def speak_text(model, text, voice, speed=1.0, pitch_shift=0.0, seed=0, pitch_ran
             return
         if len(phones) <= limit:
             try:
-                wave, _ = _voice(model, phones, voice, speed, pitch_shift, seed + len(waves), pitch_range)
+                wave, _ = _voice(model, phones, voice, speed, pitch_shift, seed + len(spoken), pitch_range)
             except UtteranceTooLong:
                 pass
             else:
@@ -93,7 +93,19 @@ def speak_text(model, text, voice, speed=1.0, pitch_shift=0.0, seed=0, pitch_ran
             read(part)
 
     for sentence in sentences(finished(text)):
+        start = len(waves)
         read(sentence)
+        if 0 < start < len(waves):
+            target = round(model.config.sample_rate * 0.35)
+            # Credit contiguous quiet samples (at most -40 dBFS) on both sides.
+            tail, head = waves[start - 1][-target:], waves[start][:target]
+            last_loud = (tail.abs() > 0.01).nonzero()
+            first_loud = (head.abs() > 0.01).nonzero()
+            trailing = len(tail) - 1 - int(last_loud[-1, 0]) if len(last_loud) else len(tail)
+            leading = int(first_loud[0, 0]) if len(first_loud) else len(head)
+            gap = target - trailing - leading
+            if gap > 0:
+                waves.insert(start, head.new_zeros(gap))
     if not waves:
         raise NothingToPronounce(f"nothing in the text could be read: {LANGUAGE_ONLY}")
     wave = torch.cat(waves)

@@ -6,7 +6,8 @@ import re
 from pathlib import Path
 
 from tiny_voca.sentences import finished, sentences, shorter
-from tiny_voca.text import NothingToPronounce, frontend_fingerprint, phonemize
+from tiny_voca.frontend_compat import supports_weights
+from tiny_voca.text import NothingToPronounce, phonemize
 
 PAGE = Path(__file__).with_name("index.html")
 
@@ -114,7 +115,7 @@ def main():
         model = load_local(args.checkpoint)
     else:
         metadata = json.loads((ASSETS / "announcers.json").read_text())
-        if metadata["frontend_fingerprint"] != frontend_fingerprint():
+        if not supports_weights(metadata["frontend"], metadata["symbols"], metadata["frontend_fingerprint"]):
             parser.error("ONNX 模型与本机 Misaki 前端不匹配")
         if not (ORT / "ort.wasm.min.js").is_file():
             parser.error("请先运行 npm ci --prefix web 并执行 npm run prepare:wasm --prefix web")

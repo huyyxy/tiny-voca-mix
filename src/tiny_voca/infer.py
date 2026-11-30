@@ -4,8 +4,8 @@ import torch
 from .config import CHECKPOINT_FORMAT, Config
 from .model import TinyVoca, UtteranceTooLong
 from .sentences import finished, sentences, shorter
-from .text import (NothingToPronounce,
-                   frontend_fingerprint, frontend_identity, phonemize)
+from .frontend_compat import supports_weights
+from .text import NothingToPronounce, phonemize
 
 # The loudest sample of the audio that ``speak_text`` and the command return.
 PEAK = 0.99
@@ -18,7 +18,8 @@ def load_model(path, device="cpu"):
     state = torch.load(path, map_location="cpu", weights_only=True)
     if state.get("format_version") != CHECKPOINT_FORMAT:
         raise ValueError("unsupported checkpoint format: byte-token checkpoints (format 2-3) cannot be used with this code")
-    if state["frontend"] != {**frontend_identity(), "fingerprint": frontend_fingerprint()}:
+    frontend = state["frontend"]
+    if not supports_weights(frontend["phonemizer"], frontend["symbols"], frontend["fingerprint"]):
         raise ValueError("checkpoint requires a different frontend; expected the current Misaki fingerprint and inventory")
     model = TinyVoca(Config.from_dict(state["config"]))
     model.load_state_dict(state["model"], strict=True)

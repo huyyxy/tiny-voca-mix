@@ -47,14 +47,14 @@ def prepare_mandarin():
 
 def on_first_use(name, language, prepare):
     original = getattr(text, name)
-    def first(part):
+    def first(*args):
         begin_language(language)
         try:
             prepare()
             setattr(text, name, original)
         finally:
             end_language()
-        return original(part)
+        return original(*args)
     setattr(text, name, first)
 
 on_first_use('_mandarin_units', '中文', prepare_mandarin)

@@ -6,7 +6,7 @@ from functools import lru_cache
 from importlib.metadata import version
 from pathlib import Path
 
-from . import context_en, en_text as en, zh_text as zh
+from . import context_en, en_text as en, zh_text as zh, reading_rules
 
 LANGUAGE = "mixed"
 DEFAULT_SPEAKERS = ("male", "female")
@@ -31,7 +31,8 @@ def frontend_identity():
 @lru_cache()
 def frontend_fingerprint():
     digest = hashlib.sha256()
-    for module in (__file__, zh.__file__, en.__file__, context_en.__file__):
+    for module in (__file__, zh.__file__, en.__file__, context_en.__file__,
+                   reading_rules.__file__, Path(__file__).with_name("reading_exceptions.json")):
         digest.update(Path(module).read_bytes())
     for package in _PACKAGES:
         digest.update(f"{package}={version(package)}\n".encode())
@@ -91,20 +92,23 @@ def _reading_overrides(part):
     return readings
 
 
-def _mandarin_units(part):
+def _mandarin_units(part, exact=()):
     # Read Misaki's syllables immediately before it packs them into Kokoro's
     # character vocabulary. MMS needs the individual syllable boundaries.
     from jieba import posseg
     frontend = _mandarin()
     words = frontend.tone_modifier.pre_merge_for_modify(posseg.lcut(part))
     overrides = _reading_overrides(part)
+    lexical = reading_rules.lexical_readings(part)
+    lexical.update(overrides)
+    lexical.update(exact)
     offset = 0
     lexical_tones = []
     prepared = []
     for word, pos in words:
         initials, finals = frontend._get_initials_finals(word)
         for i in range(len(word)):
-            reading = overrides.get(offset + i)
+            reading = lexical.get(offset + i)
             if reading:
                 initial, body, tone = zh.split_pinyin(reading)
                 initials[i], finals[i] = initial, body + str(tone)
@@ -194,6 +198,7 @@ def units(text):
         text = zh.normalize_text(re.sub(r"[-−](?=\d)", "负", text))
     else:
         text = re.sub(r"-?\d+(?:\.\d+)?", lambda m:num2words(m.group()), text)
+    exact = reading_rules.exceptions().get(reading_rules.sentence_key(text), ()) if re.search(_HAN, text) else ()
     result = [("", [(zh.BOS, 0)])]
     overrides = context_en.context_phones(text)
     for match in re.finditer(_HAN + r"+|[^\u3400-\u9fff]+", text):
@@ -201,7 +206,8 @@ def units(text):
         if not part.strip():
             continue
         if re.match(_HAN, part):
-            result.extend(_mandarin_units(part))
+            local = [(pos - match.start(), value) for pos, value in exact if match.start() <= pos < match.end()]
+            result.extend(_mandarin_units(part, local))
         elif re.search("[A-Za-z]", part):
             for word, phones in _english_context(part, match.start(), overrides):
                 if word and result[-1][0]:

@@ -12,6 +12,8 @@ on:
       - 'src/tiny_voca/en_text.py'
       - 'src/tiny_voca/zh_text.py'
       - 'src/tiny_voca/context_en.py'
+      - 'src/tiny_voca/reading_rules.py'
+      - 'src/tiny_voca/reading_exceptions.json'
       - 'src/tiny_voca/text.py'
       - 'src/tiny_voca/sentences.py'
       - 'scripts/build_pages.py'

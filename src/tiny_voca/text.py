@@ -32,7 +32,7 @@ def frontend_identity():
 def frontend_fingerprint():
     digest = hashlib.sha256()
     for module in (__file__, zh.__file__, en.__file__, context_en.__file__,
-                   reading_rules.__file__, Path(__file__).with_name("reading_exceptions.json")):
+                   reading_rules.__file__):
         digest.update(Path(module).read_bytes())
     for package in _PACKAGES:
         digest.update(f"{package}={version(package)}\n".encode())
@@ -92,7 +92,7 @@ def _reading_overrides(part):
     return readings
 
 
-def _mandarin_units(part, exact=()):
+def _mandarin_units(part):
     # Read Misaki's syllables immediately before it packs them into Kokoro's
     # character vocabulary. MMS needs the individual syllable boundaries.
     from jieba import posseg
@@ -101,7 +101,6 @@ def _mandarin_units(part, exact=()):
     overrides = _reading_overrides(part)
     lexical = reading_rules.lexical_readings(part)
     lexical.update(overrides)
-    lexical.update(exact)
     offset = 0
     lexical_tones = []
     prepared = []
@@ -198,7 +197,6 @@ def units(text):
         text = zh.normalize_text(re.sub(r"[-−](?=\d)", "负", text))
     else:
         text = re.sub(r"-?\d+(?:\.\d+)?", lambda m:num2words(m.group()), text)
-    exact = reading_rules.exceptions().get(reading_rules.sentence_key(text), ()) if re.search(_HAN, text) else ()
     result = [("", [(zh.BOS, 0)])]
     overrides = context_en.context_phones(text)
     for match in re.finditer(_HAN + r"+|[^\u3400-\u9fff]+", text):
@@ -206,8 +204,7 @@ def units(text):
         if not part.strip():
             continue
         if re.match(_HAN, part):
-            local = [(pos - match.start(), value) for pos, value in exact if match.start() <= pos < match.end()]
-            result.extend(_mandarin_units(part, local))
+            result.extend(_mandarin_units(part))
         elif re.search("[A-Za-z]", part):
             for word, phones in _english_context(part, match.start(), overrides):
                 if word and result[-1][0]:

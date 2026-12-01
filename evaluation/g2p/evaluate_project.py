@@ -8,7 +8,7 @@ from pathlib import Path
 from tiny_voca.text import VOWELS, units
 from tiny_voca.zh_text import split_pinyin
 
-ROOT = Path(__file__).resolve().parents[1]
+REFERENCES = Path(__file__).with_name("references")
 WORDS = re.compile(r"[A-Za-z]+|[一-鿿]")
 
 
@@ -62,7 +62,7 @@ def main():
     args = parser.parse_args()
     saved = {}
     if args.annotations:
-        ids = {r["id"] for path in (ROOT / "tests" / "fixtures").glob("misaki-*-references.jsonl")
+        ids = {r["id"] for path in REFERENCES.glob("misaki-*-references.jsonl")
                for r in map(json.loads, path.open())}
         with args.annotations.open() as annotation_file:
             saved = {r["id"]: r for r in map(json.loads, annotation_file) if r["id"] in ids}
@@ -72,7 +72,7 @@ def main():
     scores = Counter()
     with args.output.open("w") as out:
         for suite in ("reading", "polyphone", "heteronym", "stress"):
-            path = ROOT / "tests" / "fixtures" / f"misaki-{suite}-references.jsonl"
+            path = REFERENCES / f"misaki-{suite}-references.jsonl"
             for ref in map(json.loads, path.open()):
                 try:
                     sentence = corpus[ref["id"]]

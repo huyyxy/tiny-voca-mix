@@ -12,6 +12,10 @@ class G2PLReadingsTest(unittest.TestCase):
         self.assertEqual(readings('会保留小数点。')[-3:], ['xiao3', 'shu4', 'dian3'])
         self.assertEqual(readings('数羊'), ['shu3', 'yang2'])
 
-    def test_conflicting_positions_use_frozen_decisions(self):
-        self.assertEqual(readings('不同产区的长相思干白葡萄酒有什么不同之处吗？')[5], 'zhang3')
-        self.assertEqual(readings('渔夫会在湖上厚冰钻多个钻孔来下网，然后透过透明的冰层追踪鱼群的动向。')[8], 'zuan1')
+    def test_readings_transfer_across_sentences(self):
+        self.assertIn('zai4', readings('资料还没下载。'))
+        self.assertIn('zai4', readings('这本字帖可以下载。'))
+        self.assertIn('pu1', readings('把地图铺开。'))
+        self.assertIn('pu4', readings('附近的商铺开门了。'))
+        self.assertIn('xing3', readings('你今天回乡省亲吗？'))
+        self.assertIn('qie4', readings('一切好的设计都有这个特点。'))

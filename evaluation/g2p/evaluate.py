@@ -1,6 +1,6 @@
-"""Audit marked G2PL targets before and after Mandarin tone sandhi."""
+"""Evaluate Mandarin target syllables before and after Mandarin tone sandhi."""
 import argparse
-from collections import Counter
+from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 import csv
 import json
@@ -10,16 +10,14 @@ from pathlib import Path
 
 from tiny_voca import text as frontend, zh_text as zh
 
-COLS = ['split','line','target','offset','expected','before_sandhi','actual','result','detail','sentence']
+COLS = ['source','line','target','offset','expected','before_sandhi','actual','result','detail','sentence','reference_level','recording']
 trace = []
 runs = []
 HAN = re.compile(frontend._HAN)
 MARK = '\ue000'
 
 
-def init(general_only=False):
-    if general_only:
-        frontend.reading_rules.exceptions = dict
+def init():
     modifier = frontend._mandarin().tone_modifier
     original = modifier.modified_tone
 
@@ -58,13 +56,11 @@ def reading(phones):
 
 
 def score(row):
-    split, idx, marked, label = row
-    left, target, right = marked.split('▁')
-    assert len(target)==1 and MARK not in marked
-    sentence = left + target + right
-    base = [split, idx, target, len(left), label]
+    source, line, sentence, target, offset, label, level, recording = row
+    left, right = sentence[:offset], sentence[offset + 1:]
+    base = [source, line, target, offset, label]
     def output(before, actual, status, detail=''):
-        return base + [before, actual, status, detail, sentence]
+        return base + [before, actual, status, detail, sentence, level, recording]
     trace.clear()
     runs.clear()
     try:
@@ -84,7 +80,11 @@ def score(row):
     spans = list(re.finditer(frontend._HAN + '+', norm))
     if [span.group() for span in spans] != [part for part, _, _ in runs]:
         return output('', '', 'alignment_error', 'normalized runs differ')
-    run_i, span = next((i, span) for i, span in enumerate(spans) if span.start() <= index < span.end())
+    for run_i, span in enumerate(spans):
+        if span.start() <= index < span.end():
+            break
+    else:
+        return output('', '', 'alignment_error', 'target outside normalized Mandarin runs')
     part, local_trace, produced = runs[run_i]
     chars = list(part)
     at = index - span.start()
@@ -112,10 +112,10 @@ def score(row):
     lex = reading(frontend._zh_unit(initial,prefinals[at])[1])
     actual = reading(ph)
     parts = zh.split_pinyin(label)
-    if parts is None:
-        return output(lex, actual, 'reference_unmapped', label)
-    i, f, tone = parts
-    expected = reading([(f'zh/{x}',0) for x in ([i] if i else []) + [f+str(tone)]])
+    expected = label
+    if parts is not None:
+        i, f, tone = parts
+        expected = reading([(f'zh/{x}',0) for x in ([i] if i else []) + [f+str(tone)]])
     if actual==expected:
         return output(lex,actual,'match')
     if actual[:-1]==expected[:-1]:
@@ -127,35 +127,69 @@ def score(row):
     return output(lex,actual,status)
 
 
+def read_cases(path):
+    rows = []
+    with path.open(encoding='utf-8') as stream:
+        for line, record in enumerate(stream, 1):
+            try:
+                case = json.loads(record)
+                source, sentence, target, offset, label = (
+                    case[key] for key in ('source', 'sentence', 'target', 'offset', 'expected')
+                )
+                if not isinstance(source, str) or not source.strip():
+                    raise ValueError('source must be a nonempty name')
+                if (not isinstance(sentence, str) or MARK in sentence or type(offset) is not int
+                        or not 0 <= offset < len(sentence) or not HAN.fullmatch(target)
+                        or sentence[offset] != target):
+                    raise ValueError('target must match the Han character at offset')
+                if not re.fullmatch(r'[a-zü]+[1-5]', label) or (zh.split_pinyin(label) is None
+                        and label[:-1] not in ('yo', 'ng')):
+                    raise ValueError('expected must be a supported pinyin syllable with tone 1-5')
+                level = case.get('reference_level', 'lexical')
+                if level not in ('lexical', 'surface'):
+                    raise ValueError('reference_level must be lexical or surface')
+                rows.append((source, line, sentence, target, offset, label.replace('ü', 'v'),
+                             level, case.get('recording', '')))
+            except (KeyError, TypeError, ValueError) as error:
+                raise ValueError(f'{path}:{line}: {error}') from error
+    if not rows:
+        raise ValueError(f'{path}: empty dataset')
+    return rows
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("data", type=Path)
-    parser.add_argument("output", type=Path)
-    parser.add_argument('--general-only', action='store_true')
-    parser.add_argument('--decisions', type=Path, help='Frozen g2pW conflict decisions')
+    parser.add_argument('--data', type=Path, default=Path(__file__).with_name('dataset.jsonl'))
+    parser.add_argument('--output', type=Path, default=Path('outputs/g2p'))
     args = parser.parse_args()
-    decisions = {(r['sentence'], r['offset']): r['reading']
-                 for r in json.loads(args.decisions.read_text())} if args.decisions else {}
+    rows = read_cases(args.data)
     args.output.mkdir(parents=True, exist_ok=True)
-    rows=[]
-    for split in ('train','dev','test'):
-        def lines(ext):
-            return (args.data/f'{split}.{ext}').read_text().splitlines()
-        for n, (s, label) in enumerate(zip(lines('sent'), lines('lb'), strict=True), 1):
-            key = (s.replace('▁', ''), s.index('▁'))
-            rows.append((split, n, s, decisions.get(key, label)))
-    counts=Counter()
-    with ProcessPoolExecutor(max_workers=5,initializer=init, initargs=(args.general_only,)) as pool, (args.output/'all.csv').open('w',newline='',encoding='utf-8-sig') as allfile, (args.output/'differences.csv').open('w',newline='',encoding='utf-8-sig') as diff:
-        writers=[csv.writer(f) for f in (allfile,diff)]
-        for writer in writers: writer.writerow(COLS)
-        for n,result in enumerate(pool.map(score,rows,chunksize=100),1):
-            counts[result[7]]+=1
-            counts['lexical_match'] += result[4] == result[5]
-            writers[0].writerow(result)
-            if result[7]!='match': writers[1].writerow(result)
-            if n%5000==0: print(n,dict(counts),flush=True)
-    print('lexical matches:', counts['lexical_match'], '/', len(rows))
-    print('finished',len(rows),dict(counts),flush=True)
+    scores = defaultdict(Counter)
+    with ProcessPoolExecutor(max_workers=5, initializer=init) as pool, (
+        args.output / 'all.csv'
+    ).open('w', newline='', encoding='utf-8-sig') as allfile, (
+        args.output / 'differences.csv'
+    ).open('w', newline='', encoding='utf-8-sig') as diff:
+        all_rows, differences = csv.writer(allfile), csv.writer(diff)
+        all_rows.writerow(COLS)
+        differences.writerow(COLS)
+        for result in pool.map(score, rows, chunksize=100):
+            expected, lexical, _, status = result[4:8]
+            lexical_match = lexical == expected
+            level = result[-2]
+            counts = scores[result[0], level]
+            counts['total'] += 1
+            counts['lexical'] += lexical_match
+            counts['surface'] += status == 'match'
+            all_rows.writerow(result)
+            if (level == 'lexical' and not lexical_match) or status != 'match':
+                differences.writerow(result)
+    for (source, level), counts in scores.items():
+        metrics = ('lexical', 'surface') if level == 'lexical' else ('surface',)
+        for metric in metrics:
+            print(f"{source} {metric} vs {level}: {counts[metric]} / {counts['total']} "
+                  f"({counts[metric] / counts['total']:.2%})")
 
-if __name__=='__main__':
+
+if __name__ == '__main__':
     main()

@@ -10,7 +10,7 @@ tiny-voca-mix 用同一个轻量 TTS 模型训练男、女两位双语播音员�
 
 ## 从文本到双播音员检查点
 
-1. **准备文本和标注。** 31,799 句原文包含普通话 20,059 句、英语 8,750 句、混读 2,990 句。每句使用一份 Misaki 音素和重音标注。训练、验证和测试按原句 ID 划分，两种音色沿用相同划分。[文本清单](dataset/) · [前端读音核验](docs/misaki-reading-evaluation.md)
+1. **准备文本和标注。** 31,799 句原文包含普通话 20,059 句、英语 8,750 句、混读 2,990 句。每句使用一份 Misaki 音素和重音标注。训练、验证和测试按原句 ID 划分，两种音色沿用相同划分。[文本清单](dataset/) · [文字转音素评测](evaluation/g2p/)
 2. **生成两套录音。** 将[文本与标注 ZIP](data/tiny-voca-mix-colab-31799.zip) 上传至 `MyDrive/tiny-voca-mix-qwen3-tts/downloads/`，运行[配音笔记本](notebooks/Qwen3-TTS-VoiceDesign-Tiny-Voca-Mix.ipynb)。Qwen3-TTS 为两位播音员各设计一段参考音，再分别朗读全量原文。可先勾选 `PREVIEW_ONLY` 检查音色。全量运行结束后执行导出单元，两份音频 ZIP 将写入 `MyDrive/tiny-voca-mix/downloads/`。
 3. **对齐和训练。** 将同一个文本与标注 ZIP 也复制到 `MyDrive/tiny-voca-mix/downloads/`，再运行[训练笔记本](notebooks/Announcers-Bilingual-Tiny-Voca.ipynb)。笔记本从三个 ZIP 配对 63,598 段录音，用 CPU 多进程提取特征，用 GPU 分批计算 MMS_FA 对齐所需的输出。可设 `SMOKE = True` 试跑 80 步，全量训练目标为 104,000 步。[数据划分、参数与断点续训](docs/experiment.md)
 

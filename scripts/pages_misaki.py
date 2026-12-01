@@ -52,7 +52,6 @@ def build_frontend(root, assets, downloads, download):
 
     with ZipFile(assets / "frontend.zip", "w", ZIP_DEFLATED, compresslevel=9) as archive:
         archive.writestr("tiny_voca/__init__.py", "")
-        archive.write(root / "src/tiny_voca/reading_exceptions.json", "tiny_voca/reading_exceptions.json")
         for name in ("reading_rules", "text", "zh_text", "en_text", "context_en", "sentences"):
             archive.write(root / "src/tiny_voca" / (name + ".py"), "tiny_voca/" + name + ".py")
         for requirement in (offline / "requirements.txt").read_text().splitlines():

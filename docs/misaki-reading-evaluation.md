@@ -30,9 +30,9 @@
 安装项目的 Misaki 依赖后，从仓库根目录运行。输入需包含完整中文正文，可从仓库的 Colab 输入包提取。指定 `--annotations` 时，脚本还会核对四组参考样本所在句子的音素与重音。
 
 ```sh
-unzip -o data/tiny-voca-mix-colab-31799.zip '*/inputs/corpus.jsonl' -d data
+unzip -o dataset/colab/tiny-voca-mix-colab-31799.zip '*/inputs/corpus.jsonl' -d outputs
 PYTHONPATH=src python evaluation/g2p/evaluate_project.py \
-  data/tiny-voca-mix-qwen3-tts/inputs/corpus.jsonl \
+  outputs/tiny-voca-mix-qwen3-tts/inputs/corpus.jsonl \
   --annotations dataset/phonemes/misaki.jsonl \
   --output /tmp/misaki-reading-results.jsonl
 ```

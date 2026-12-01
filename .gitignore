@@ -7,6 +7,7 @@
 *.pth
 *.onnx
 *.zip
+!/dataset/colab/tiny-voca-mix-colab-31799.zip
 *.tar
 *.wav
 !/web/pages/audio/*.wav

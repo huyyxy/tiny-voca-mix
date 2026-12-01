@@ -14,7 +14,7 @@
 
 ## 两份 Colab 笔记本之间如何传数据
 
-1. 将仓库的 [tiny-voca-mix-colab-31799.zip](../data/tiny-voca-mix-colab-31799.zip) 放入 `MyDrive/tiny-voca-mix-qwen3-tts/downloads/`。打开仓库当前的[配音笔记本](../notebooks/Qwen3-TTS-VoiceDesign-Tiny-Voca-Mix.ipynb)，选择 GPU。笔记本从 ZIP 中提取完整原文和 Misaki 标注。
+1. 将仓库的 [tiny-voca-mix-colab-31799.zip](../dataset/colab/tiny-voca-mix-colab-31799.zip) 放入 `MyDrive/tiny-voca-mix-qwen3-tts/downloads/`。打开仓库当前的[配音笔记本](../notebooks/Qwen3-TTS-VoiceDesign-Tiny-Voca-Mix.ipynb)，选择 GPU。笔记本从 ZIP 中提取完整原文和 Misaki 标注。
 2. Qwen3-TTS VoiceDesign 根据两份描述和参考台词各生成一段参考音。Base 模型沿用对应参考音，分别朗读中文、英文及整句混读文本。勾选 `PREVIEW_ONLY` 可先检查两种音色各三类输入；全量运行时关闭此选项。默认合成批大小为 32，遇到显存不足可自动缩小批次。断线续跑时沿用相同的音色描述、参考音和生成配置。
 3. 全量运行的最后一个单元将两份音频 ZIP 写入 `MyDrive/tiny-voca-mix/downloads/`。**另把第 1 步的输入 ZIP 复制到这个目录。** 打开仓库当前的[训练笔记本](../notebooks/Announcers-Bilingual-Tiny-Voca.ipynb)，它从以下三个包读取数据，在 Colab 本地磁盘解压后开始配对。
 

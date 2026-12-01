@@ -1,11 +1,6 @@
-"""Cloud-only ACOUSTIC feature preparation from local JSONL or HF-style Parquet shards.
+"""Extract acoustic features from local JSONL or Parquet recordings.
 
-Stores the waveform, log-mel, pitch/voicing and energy of each recording. It
-does not tokenize text: phoneme tokens and durations are a separate, versioned
-annotation layer (``tiny_voca.annotate``), so a front-end or aligner change
-never forces this expensive step to run again.
-
-No network access: use the HF CLI separately to obtain a pinned dataset snapshot.
+scripts/preprocess.py uses these features to align phoneme tokens to audio frames.
 """
 
 import argparse

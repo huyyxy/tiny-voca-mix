@@ -8,6 +8,10 @@ PREVIOUS_LOCAL = '243bd689e3dec367b11456e9582eea3b18ac23db28ab38c0cde1d03c1b358c
 CORRECTED = '7b2b266e9f1aba3b69de8c70acf6439812ce512959a84c06bdaecd749a441ba1'
 
 
+# Preserve annotation and checkpoint identity after a comment-only rules edit.
+FINGERPRINT_ALIASES = {'f6672a4a96e49fb0a446c084dac245514064d2032ece62cea4ad273ad13cdb36': CORRECTED}
+
+
 def supports_weights(name, symbols, fingerprint):
     current = frontend_fingerprint()
     return (dict(phonemizer=name, symbols=symbols) == frontend_identity()

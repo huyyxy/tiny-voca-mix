@@ -7,7 +7,7 @@ def readings(text):
     return [word + phones[-1][0][-1] for word, phones in units(text) if word]
 
 
-class G2PLReadingsTest(unittest.TestCase):
+class LexicalReadingsTest(unittest.TestCase):
     def test_decimal_and_count(self):
         self.assertEqual(readings('会保留小数点。')[-3:], ['xiao3', 'shu4', 'dian3'])
         self.assertEqual(readings('数羊'), ['shu3', 'yang2'])

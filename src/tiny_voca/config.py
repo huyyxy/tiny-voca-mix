@@ -5,7 +5,6 @@ import json
 from .text import DEFAULT_SPEAKERS, SYMBOLS
 
 CHECKPOINT_FORMAT = 4  # 2-3: byte tokens + learned aligner (rejected explicitly).
-ANNOTATION_VERSION = 3
 
 
 def _digest(value):
@@ -22,7 +21,6 @@ class Config:
     f0_min: float = 50.0
     f0_max: float = 600.0
     speakers: tuple[str, ...] = field(default_factory=lambda: tuple(DEFAULT_SPEAKERS))
-    # Phoneme tokens from tiny_voca.text.SYMBOLS: 76 for English, 213 for Mandarin.
     vocab_size: int = field(default_factory=lambda: len(SYMBOLS))
     # Text encoder and frame-level transformer.
     channels: int = 192
@@ -53,7 +51,6 @@ class Config:
     pitch_reference_hz: float = 200.0
 
     def __post_init__(self):
-        from .text import SYMBOLS
         if self.vocab_size != len(SYMBOLS):
             raise ValueError(f"vocab_size must equal the phoneme inventory size {len(SYMBOLS)}")
         if self.channels % self.heads or (self.channels // self.heads) % 2:
@@ -92,14 +89,3 @@ class Config:
     @property
     def acoustic_fingerprint(self):
         return _digest(self.acoustic_config)
-
-    @property
-    def legacy_feature_fingerprint(self):
-        """Fingerprint written by the byte-token preparation (front end 2).
-
-        Feature files carrying it hold compatible acoustics and STALE tokens;
-        only the annotation step may read them, and it ignores their tokens.
-        """
-        fields = ("sample_rate", "hop", "n_fft", "n_mels", "f0_min", "f0_max", "speakers")
-        return _digest({**{key: getattr(self, key) for key in fields}, "vocab_size": 259, "feature_version": 2,
-                        "frontend_version": 2, "pitch_reference_hz": 200, "log_floor": 1e-5})

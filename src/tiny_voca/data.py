@@ -1,9 +1,4 @@
-"""Training data: acoustic feature files joined with the annotation layer.
-
-Tokens, stress and durations come ONLY from an annotation manifest written by
-``tiny_voca.annotate``. The ``tokens`` tensor inside a feature file is a stale
-byte encoding from the old front end and is never read here.
-"""
+"""Load acoustic features and the aligned manifests written by scripts/preprocess.py."""
 
 import hashlib
 import json
@@ -50,10 +45,10 @@ class AnnotatedDataset:
         self.manifest = Path(manifest)
         metadata_path = self.manifest.parent / "annotations.json"
         if not metadata_path.exists():
-            raise ValueError("not an annotation manifest (legacy byte-token manifests are stale): run tiny_voca.annotate")
+            raise ValueError("missing annotations.json: run scripts/preprocess.py before training")
         metadata = json.loads(metadata_path.read_text())
         if not metadata.get("complete"):
-            raise ValueError("annotation run is incomplete; finish it with --resume before training")
+            raise ValueError("annotation run is incomplete; rerun scripts/preprocess.py before training")
         self.annotation = metadata["fingerprint"]
         self.root = Path(acoustic_root or metadata["acoustic_root"])
         self.fingerprint = hashlib.sha256(self.manifest.read_bytes()).hexdigest()

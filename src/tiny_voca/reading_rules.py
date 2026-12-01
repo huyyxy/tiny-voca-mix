@@ -13,7 +13,7 @@ RULES = [
     ('huan2', r'(还)(?=钱给|钱了|钱[，。？！,.?!]|钱$)'),
     ('za1', r'(扎)(?=辫子)'),
     ('jiao4', r'回笼(觉)'),
-    ('chang3', r'一(㘯)(?=新)'),  # variant in the G2PL text
+    ('chang3', r'一(㘯)(?=新)'),
     # Fixed terms with stable lexical readings.
     ('zai4', r'(?:下|卸|荷)(载)'),
     ('men4', r'胸(闷)'),

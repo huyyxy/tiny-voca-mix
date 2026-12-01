@@ -36,7 +36,9 @@ def frontend_fingerprint():
         digest.update(Path(module).read_bytes())
     for package in _PACKAGES:
         digest.update(f"{package}={version(package)}\n".encode())
-    return digest.hexdigest()
+    from .frontend_compat import FINGERPRINT_ALIASES
+    fingerprint = digest.hexdigest()
+    return FINGERPRINT_ALIASES.get(fingerprint, fingerprint)
 
 
 @lru_cache()

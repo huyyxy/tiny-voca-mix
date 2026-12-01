@@ -8,12 +8,6 @@ AISHELL-3 官方提供 88,035 条录音及其汉字和拼音转写。本项目�
 
 筛选时先查同一单字在语料中实际出现的拼音，再与 CVTE-Poly 项目发布的候选读音取交集。交集中有两种或更多带调拼音就入选；随后保留该字所有单字标注位置的原始读音，包括轻声和变调。多字共用一个拼音的标注（如儿化词）只用作上下文。语料选择独立于待测前端的预测。[候选读音词表](https://github.com/NewZsh/polyphone/blob/9fd7524e6a07e94107f681a8ba735f21df79be61/data/POLYPHONIC_CHARS.txt)
 
-使用上述固定版本的文件，可重新导出这一来源的记录：
-
-```sh
-python evaluation/g2p/extract_aishell3.py POLYPHONIC_CHARS.txt train/content.txt test/content.txt > aishell3.jsonl
-```
-
 ## 修订版 CPP 本调评测
 
 原始 CPP 从中文维基百科抽句，两位中文母语标注者分别为同一目标字选音，只保留意见一致的句子。CVTE-Poly 作者依据《现代汉语词典》第七版复核部分标签并剔除单音字。这里采用其仓库的 `data/cpp`，共 86,629 条。以原句和目标字位逐条对照原版 99,264 条，有 12,635 条被移除，345 条保留记录的标签发生改变。修订版包含 540 个目标字，其中 197 个字在该版本里只出现一种参考读音，总命中率对罕见读音的表现不敏感。[原始论文](https://www.isca-archive.org/interspeech_2020/park20c_interspeech.pdf) · [修订论文](https://www.isca-archive.org/interspeech_2023/zhang23h_interspeech.pdf) · [修订版固定数据](https://github.com/NewZsh/polyphone/tree/9fd7524e6a07e94107f681a8ba735f21df79be61/data/cpp)
@@ -21,12 +15,6 @@ python evaluation/g2p/extract_aishell3.py POLYPHONIC_CHARS.txt train/content.txt
 合入时跳过与既有来源原句、目标字位完全相同的 56 条，新增 86,573 条，使用来源名 `CPP-revised`。55 条与既有 G2PL 读音一致。一处“王玄策出奔吐蕃”两者注音有别，保留先前 G2PL 的 bèn，CPP 的 bēn 未重复计分。所有新增参考读音来自修订版标签；拼音中的 `u:` 统一写作 `v`。录音与额外选音模型均不参与导入。
 
 当前前端在新增样本上本调命中 77,193 / 86,573（89.17%）。按每个字在这批样本中的标签频次计算，低于该字最高频次的读音命中 5,955 / 7,724（77.10%）。按这批参考答案事后为每字固定选最高频读音，可命中 78,753 / 86,573（90.97%）。28 个对齐错误和 6 个前端错误均计入分母。
-
-以下命令以已有 JSONL 为基础，仅导出尚未收录的目标位置：
-
-```sh
-python evaluation/g2p/extract_cpp.py /path/to/data/cpp evaluation/g2p/dataset.jsonl > cpp-new.jsonl
-```
 
 ## 添加样本
 

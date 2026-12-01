@@ -1,0 +1,12 @@
+{"source": "产品错例", "sentence": "数数看", "target": "数", "offset": 0, "expected": "shu3", "reference_level": "lexical"}
+{"source": "产品错例", "sentence": "数数看", "target": "数", "offset": 0, "expected": "shu3", "reference_level": "surface"}
+{"source": "产品错例", "sentence": "数数看", "target": "数", "offset": 1, "expected": "shu3", "reference_level": "lexical"}
+{"source": "产品错例", "sentence": "数数看", "target": "数", "offset": 1, "expected": "shu5", "reference_level": "surface"}
+{"source": "产品错例", "sentence": "数数看", "target": "看", "offset": 2, "expected": "kan4", "reference_level": "lexical"}
+{"source": "产品错例", "sentence": "数数看", "target": "看", "offset": 2, "expected": "kan4", "reference_level": "surface"}
+{"source": "产品错例", "sentence": "数一数", "target": "数", "offset": 0, "expected": "shu3", "reference_level": "lexical"}
+{"source": "产品错例", "sentence": "数一数", "target": "数", "offset": 0, "expected": "shu3", "reference_level": "surface"}
+{"source": "产品错例", "sentence": "数一数", "target": "一", "offset": 1, "expected": "yi1", "reference_level": "lexical"}
+{"source": "产品错例", "sentence": "数一数", "target": "一", "offset": 1, "expected": "yi5", "reference_level": "surface"}
+{"source": "产品错例", "sentence": "数一数", "target": "数", "offset": 2, "expected": "shu3", "reference_level": "lexical"}
+{"source": "产品错例", "sentence": "数一数", "target": "数", "offset": 2, "expected": "shu3", "reference_level": "surface"}

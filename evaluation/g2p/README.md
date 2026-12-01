@@ -1,6 +1,6 @@
 # 文字转音素评测
 
-[dataset.jsonl](dataset.jsonl) 是普通话目标字评测集，每行用完整原句评一个字。当前共 342,319 条。其中 G2PL 有 57,000 条，按原顺序合并，保留重复样本。两处标签冲突已应用此前冻结的离线裁决。来源、版本和裁决可在这里核对。[G2PL 数据版本](https://github.com/whzikaros/g2pL/tree/2d8b8ce8a28e4b204811558ab66a056159540abd/data) · [上游许可证](https://github.com/whzikaros/g2pL/blob/2d8b8ce8a28e4b204811558ab66a056159540abd/LICENSE) · [冲突记录](references/g2pl-conflicts.json)
+[dataset.jsonl](dataset.jsonl) 是普通话目标字评测集，每行用完整原句评一个字。当前共 342,331 条，包含 12 条计数动词产品错例。其中 G2PL 有 57,000 条，按原顺序合并，保留重复样本。两处标签冲突已应用此前冻结的离线裁决。来源、版本和裁决可在这里核对。[G2PL 数据版本](https://github.com/whzikaros/g2pL/tree/2d8b8ce8a28e4b204811558ab66a056159540abd/data) · [上游许可证](https://github.com/whzikaros/g2pL/blob/2d8b8ce8a28e4b204811558ab66a056159540abd/LICENSE) · [冲突记录](references/g2pl-conflicts.json)
 
 ## AISHELL-3 实读音子集
 
@@ -75,7 +75,7 @@ python evaluation/g2p/compare_pypinyin.py
 
 ## Misaki 在相同开发集上追加四轮纠错
 
-从现行项目规则处理后的 Misaki 读音出发，沿用上述 pypinyin 实验的原句划分、纠错条件、轮次顺序和评分口径。本调和实读音分别在已有输出上纠错，前端或对齐失败的空输出仍按错误计分。运行 `python evaluation/g2p/compare_pypinyin.py --frontend misaki` 可生成 `outputs/g2p/misaki/` 下的逐轮分数、规则与逐条预测。这里验证评测侧的读音后处理，生产前端仍使用原项目规则。
+从现行项目规则处理后的 Misaki 读音出发，沿用上述 pypinyin 实验的原句划分、纠错条件、轮次顺序和评分口径。本调和实读音分别在已有输出上纠错，前端或对齐失败的空输出仍按错误计分。运行 `python evaluation/g2p/compare_pypinyin.py --frontend misaki` 可生成 `outputs/g2p/misaki/` 下的逐轮分数、规则与逐条预测。该实验使用追加四轮前的 Misaki 基线 CSV。下节记录同一套规则接入生产后的复测成绩。
 
 | 留出集 | 目标数 | Misaki 原项目规则 | Misaki 追加四轮 | pypinyin 四轮 | 两者四轮后命中数之差（Misaki 减 pypinyin） |
 |---|---:|---:|---:|---:|---:|
@@ -93,3 +93,17 @@ python evaluation/g2p/compare_pypinyin.py
 | 4 · 四字上下文 | 3 | 64,594 | 0 |
 
 这四轮在留出集上把 2,819 个原错位置修对，也把 194 个原对位置改错，净增 2,625 个命中。对 AISHELL-3 实读音，第一轮开发集净收益最高的三条规则分别把“一个”“这个”中的 ge5 改为 ge4，把“计划”中的 hua5 改为 hua4。这些替换反映该录音集的标注分布。按上节的低频读音定义，AISHELL-3 的 4,552 个留出目标中，Misaki 从 2,743 个命中增至 2,754 个；pypinyin 四轮后命中 2,494 个。计入开发样本时，Misaki 四轮后全库为 326,443 / 342,319（95.36%）。
+
+## 正式前端的四轮纠错
+
+[正式规则表](../../src/tiny_voca/misaki_corrections.json)固定保存四轮共 1,932 条候选替换。训练标注、强制对齐和推理共用同一中文前端。本调纠错发生在变调之前，实读音纠错发生在变调和儿化之后。已有人工规则优先，以保留“下载”读 zài 等已核验的读音。目标读音超出现有模型音素表（如 ng、yo）或分词结果无法与原文对齐时，沿用前端原有输出。
+
+从正式前端重新运行全库评测，命中 326,085 / 342,319（95.26%），同一留出集命中 64,532 / 68,109（94.75%）。本调命中为 G2PL 55,651 / 57,000、CPP-revised 83,397 / 86,573，AISHELL-3 实读音命中 187,037 / 198,746。历史对照表中的 95.36% 和 94.84% 来自对旧预测分别执行离线替换。正式前端的本调修正会继续参与变调和儿化。
+
+复测时另设输出目录可保留原始基线。
+
+```sh
+PYTHONPATH=src python evaluation/g2p/evaluate.py --output outputs/misaki-production/final
+```
+
+主评测集末尾已收录“数数看”和“数一数”的 12 条产品错例，默认评测会包含这些记录。对应的[逐字回归样例](references/counting-regression.jsonl)也可单独运行。原始评测集中没有“数数看”；“数一数”作为重复动词出现两条，两条均只评第一个“数”。回归样例覆盖两个短语全部六个字位的本调和实际输出，可通过 `--data evaluation/g2p/references/counting-regression.jsonl --output outputs/counting-regression` 单独评分。

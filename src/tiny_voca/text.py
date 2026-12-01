@@ -1,4 +1,5 @@
 """Kokoro v1.1 Mandarin and American English readings in tiny-voca's inventory."""
+from difflib import SequenceMatcher
 import hashlib
 import re
 import unicodedata
@@ -6,7 +7,7 @@ from functools import lru_cache
 from importlib.metadata import version
 from pathlib import Path
 
-from . import context_en, en_text as en, zh_text as zh, reading_rules
+from . import context_en, en_text as en, zh_text as zh, reading_rules, misaki_corrections
 
 LANGUAGE = "mixed"
 DEFAULT_SPEAKERS = ("male", "female")
@@ -32,7 +33,7 @@ def frontend_identity():
 def frontend_fingerprint():
     digest = hashlib.sha256()
     for module in (__file__, zh.__file__, en.__file__, context_en.__file__,
-                   reading_rules.__file__):
+                   reading_rules.__file__, misaki_corrections.__file__, misaki_corrections.DATA):
         digest.update(Path(module).read_bytes())
     for package in _PACKAGES:
         digest.update(f"{package}={version(package)}\n".encode())
@@ -94,30 +95,74 @@ def _reading_overrides(part):
     return readings
 
 
-def _mandarin_units(part):
+def _unit_reading(unit):
+    word, phones = unit
+    final = phones[-2 if phones[-1][0] == "zh/r" else -1][0]
+    if "v" in final and word.startswith(("n", "l")):
+        word = word.replace("u", "v")
+    return word + final[-1]
+
+
+def _corrected_parts(context, at, unit, surface):
+    reading = _unit_reading(unit)
+    corrected = misaki_corrections.correct(context, at, reading, surface)
+    if corrected != reading:
+        # A few interjection labels (ng, yo) have no matching acoustic final.
+        # Keep the established model pronunciation for those labels.
+        parts = zh.split_pinyin(corrected)
+        if parts:
+            initial, body, tone = parts
+            return initial, body + str(tone)
+    return None
+
+
+def _mandarin_units(part, sentence, start, original, original_offsets, observe=None):
     # Read Misaki's syllables immediately before it packs them into Kokoro's
     # character vocabulary. MMS needs the individual syllable boundaries.
     from jieba import posseg
     frontend = _mandarin()
+    def context(at):
+        index = start + at
+        if original_offsets is None:
+            return sentence, index
+        raw = original_offsets.get(index)
+        return (original, raw) if raw is not None else (sentence, index)
+
     words = frontend.tone_modifier.pre_merge_for_modify(posseg.lcut(part))
+    aligned = "".join(word for word, _ in words) == part
     overrides = _reading_overrides(part)
     lexical = reading_rules.lexical_readings(part)
     lexical.update(overrides)
     offset = 0
     lexical_tones = []
     prepared = []
+    counting_tones = {}
     for word, pos in words:
+        # Match a whole counting verb so adjacent nouns (实数数据) and
+        # the idiom 数一数二 keep their own readings.
+        if word == "数一数":
+            lexical.update({offset: "shu3", offset + 2: "shu3"})
+            counting_tones[offset + 1] = "5"
+        elif word == "数数看" or (word == "数数" and part.startswith("看", offset + 2)):
+            lexical.update({offset: "shu3", offset + 1: "shu3"})
+            counting_tones.update({offset: "3", offset + 1: "5"})
         initials, finals = frontend._get_initials_finals(word)
         for i in range(len(word)):
             reading = lexical.get(offset + i)
             if reading:
                 initial, body, tone = zh.split_pinyin(reading)
                 initials[i], finals[i] = initial, body + str(tone)
+            elif aligned:
+                fixed = _corrected_parts(*context(offset + i), _zh_unit(initials[i], finals[i]), False)
+                if fixed:
+                    initials[i], finals[i] = fixed
         lexical_tones.extend(final[-1:] for final in finals)
         prepared.append((offset, word, pos, initials, finals))
         offset += len(word)
 
     for offset, word, pos, initials, finals in prepared:
+        if observe:
+            readings = [_unit_reading(_zh_unit(i, f)) for i, f in zip(initials, finals)]
         finals = frontend.tone_modifier.modified_tone(word, pos, finals)
         for i in range(len(word)):
             at = offset + i
@@ -130,9 +175,20 @@ def _mandarin_units(part):
                 # Corrections can create a third-tone pair across jieba words:
                 # 我们得 | 赶紧. Either member may be the corrected syllable.
                 finals[i] = finals[i][:-1] + "2"
+            if at in counting_tones:
+                finals[i] = finals[i][:-1] + counting_tones[at]
         initials, finals = frontend._merge_erhua(initials, finals, word, pos)
-        for initial, final in zip(initials, finals, strict=True):
-            yield _zh_unit(initial, final)
+        if observe:
+            observe(word, readings, len(initials))
+        for i, (initial, final) in enumerate(zip(initials, finals, strict=True)):
+            unit = _zh_unit(initial, final)
+            # Explicit project readings (e.g. 下载 zài) take precedence over
+            # corpus-derived replacements. Preserve the normal sandhi above.
+            if aligned and offset + i not in lexical:
+                fixed = _corrected_parts(*context(offset + i), unit, True)
+                if fixed:
+                    unit = _zh_unit(*fixed)
+            yield unit
 
 
 def _punctuation(char):
@@ -194,11 +250,18 @@ def _english_context(part, start, overrides):
 def units(text):
     """Return romanized MMS units with the precise acoustic tokens each owns."""
     from num2words import num2words
+    original = text
     text = unicodedata.normalize("NFKC", text).translate(zh._QUOTES)
     if re.search(_HAN, text):
         text = zh.normalize_text(re.sub(r"[-−](?=\d)", "负", text))
     else:
         text = re.sub(r"-?\d+(?:\.\d+)?", lambda m:num2words(m.group()), text)
+    original_offsets = None
+    if text != original and re.search(_HAN, text):
+        # Preserve raw punctuation and digit context around surviving Han characters.
+        original_offsets = {}
+        for raw, norm, size in SequenceMatcher(None, original, text, autojunk=False).get_matching_blocks():
+            original_offsets.update((norm + i, raw + i) for i in range(size))
     result = [("", [(zh.BOS, 0)])]
     overrides = context_en.context_phones(text)
     for match in re.finditer(_HAN + r"+|[^\u3400-\u9fff]+", text):
@@ -206,7 +269,7 @@ def units(text):
         if not part.strip():
             continue
         if re.match(_HAN, part):
-            result.extend(_mandarin_units(part))
+            result.extend(_mandarin_units(part, text, match.start(), original, original_offsets))
         elif re.search("[A-Za-z]", part):
             for word, phones in _english_context(part, match.start(), overrides):
                 if word and result[-1][0]:

@@ -1,5 +1,6 @@
 # The training frontend fingerprints the Python source bytes.
 *.py text eol=lf
+src/tiny_voca/misaki_corrections.json text eol=lf
 *.ipynb text eol=lf
 *.wav binary
 *.png binary

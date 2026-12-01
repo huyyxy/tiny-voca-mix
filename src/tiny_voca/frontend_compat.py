@@ -8,6 +8,10 @@ PREVIOUS_LOCAL = '243bd689e3dec367b11456e9582eea3b18ac23db28ab38c0cde1d03c1b358c
 CORRECTED = '7b2b266e9f1aba3b69de8c70acf6439812ce512959a84c06bdaecd749a441ba1'
 
 
+FOUR_ROUNDS = 'dc2cb26597fb068a7a3263e869a3fb8cdba28895456793e0712cfc199254aaf9'
+
+COUNTING = '77649b2a1f6486ede7112e5093492888c15bb03177036778624af4b22378a953'
+
 # Preserve annotation and checkpoint identity after a comment-only rules edit.
 FINGERPRINT_ALIASES = {'f6672a4a96e49fb0a446c084dac245514064d2032ece62cea4ad273ad13cdb36': CORRECTED}
 
@@ -15,4 +19,7 @@ FINGERPRINT_ALIASES = {'f6672a4a96e49fb0a446c084dac245514064d2032ece62cea4ad273a
 def supports_weights(name, symbols, fingerprint):
     current = frontend_fingerprint()
     return (dict(phonemizer=name, symbols=symbols) == frontend_identity()
-            and (fingerprint == current or (current == CORRECTED and fingerprint in (TRAINED, PREVIOUS, PREVIOUS_LOCAL))))
+            and (fingerprint == current
+                 or (current == COUNTING and fingerprint == FOUR_ROUNDS)
+                 or (current in (CORRECTED, FOUR_ROUNDS, COUNTING)
+                     and fingerprint in (TRAINED, PREVIOUS, PREVIOUS_LOCAL, CORRECTED))))

@@ -11,26 +11,20 @@ from pathlib import Path
 from tiny_voca import text as frontend, zh_text as zh
 
 COLS = ['source','line','target','offset','expected','before_sandhi','actual','result','detail','sentence','reference_level','recording']
-trace = []
 runs = []
 HAN = re.compile(frontend._HAN)
 MARK = '\ue000'
 
 
 def init():
-    modifier = frontend._mandarin().tone_modifier
-    original = modifier.modified_tone
-
-    def observe(word, pos, finals):
-        trace.append((word, list(finals)))
-        return original(word, pos, finals)
-    modifier.modified_tone = observe
     mandarin_units = frontend._mandarin_units
 
     def observe_run(part, *args):
-        start = len(trace)
-        produced = list(mandarin_units(part, *args))
-        runs.append((part, trace[start:], produced))
+        words = []
+        def observe(word, readings, spoken_count):
+            words.append((word, readings, spoken_count))
+        produced = list(mandarin_units(part, *args, observe=observe))
+        runs.append((part, words, produced))
         yield from produced
 
     frontend._mandarin_units = observe_run
@@ -61,7 +55,6 @@ def score(row):
     base = [source, line, target, offset, label]
     def output(before, actual, status, detail=''):
         return base + [before, actual, status, detail, sentence, level, recording]
-    trace.clear()
     runs.clear()
     try:
         frontend.units(sentence)
@@ -90,26 +83,26 @@ def score(row):
     at = index - span.start()
     if norm[index]!=target or chars[at]!=target:
         return output('', '', 'alignment_error', 'target character mismatch')
-    spoken = [p for w,p in produced]
-    by_char = []
-    for phones in spoken:
-        by_char.append(phones)
-        if phones[-1][0]=='zh/r':
-            if len(by_char)>=len(chars) or chars[len(by_char)]!='儿':
+    if ''.join(word for word, _, _ in local_trace) != part:
+        return output('', '', 'alignment_error', 'character count or segmentation mismatch')
+    lexical, by_char = [], []
+    used = 0
+    for word, readings, count in local_trace:
+        if len(readings) != len(word) or count not in (len(word), len(word) - 1):
+            return output('', '', 'alignment_error', 'unexpected word alignment')
+        lexical.extend(readings)
+        by_char.extend(phones for _, phones in produced[used:used + count])
+        if count < len(word):
+            if not word.endswith('儿'):
                 return output('', '', 'alignment_error', 'unexpected rhotic boundary')
             by_char.append(None)
-    if len(by_char)!=len(chars) or ''.join(word for word, finals in local_trace)!=''.join(chars):
-        return output('', '', 'alignment_error', 'character count or segmentation mismatch')
-    if not by_char[at]:
-        return output('', '', 'alignment_error', 'target absorbed by erhua')
-    # Tone modification can change final/tone. Capture initial + pre-sandhi final
-    # from the actual call, preserving project reading overrides and segmentation.
-    prefinals = [f for w, fs in local_trace for f in fs]
-    if len(prefinals)!=len(chars):
-        return output('', '', 'alignment_error', 'lexical length mismatch')
+        used += count
+    if used != len(produced):
+        return output('', '', 'alignment_error', 'syllable count mismatch')
     ph = by_char[at]
-    initial = ph[0][0][3:] if ph[0][0][3:] in zh.INITIALS else ''
-    lex = reading(frontend._zh_unit(initial,prefinals[at])[1])
+    if not ph:
+        return output('', '', 'alignment_error', 'target absorbed by erhua')
+    lex = lexical[at]
     actual = reading(ph)
     parts = zh.split_pinyin(label)
     expected = label

@@ -342317,3 +342317,15 @@
 {"source":"CPP-revised","sentence":"侯瑱、任约又并力围城。","offset":1,"target":"瑱","expected":"tian4"}
 {"source":"CPP-revised","sentence":"跂踵可以指一种鸟，也可以指一个国家：跂踵国。","offset":18,"target":"跂","expected":"qi3"}
 {"source":"CPP-revised","sentence":"跂踵和跂踵国都是在《山海经》中出现的。","offset":0,"target":"跂","expected":"qi3"}
+{"source":"产品错例","sentence":"数数看","target":"数","offset":0,"expected":"shu3","reference_level":"lexical"}
+{"source":"产品错例","sentence":"数数看","target":"数","offset":0,"expected":"shu3","reference_level":"surface"}
+{"source":"产品错例","sentence":"数数看","target":"数","offset":1,"expected":"shu3","reference_level":"lexical"}
+{"source":"产品错例","sentence":"数数看","target":"数","offset":1,"expected":"shu5","reference_level":"surface"}
+{"source":"产品错例","sentence":"数数看","target":"看","offset":2,"expected":"kan4","reference_level":"lexical"}
+{"source":"产品错例","sentence":"数数看","target":"看","offset":2,"expected":"kan4","reference_level":"surface"}
+{"source":"产品错例","sentence":"数一数","target":"数","offset":0,"expected":"shu3","reference_level":"lexical"}
+{"source":"产品错例","sentence":"数一数","target":"数","offset":0,"expected":"shu3","reference_level":"surface"}
+{"source":"产品错例","sentence":"数一数","target":"一","offset":1,"expected":"yi1","reference_level":"lexical"}
+{"source":"产品错例","sentence":"数一数","target":"一","offset":1,"expected":"yi5","reference_level":"surface"}
+{"source":"产品错例","sentence":"数一数","target":"数","offset":2,"expected":"shu3","reference_level":"lexical"}
+{"source":"产品错例","sentence":"数一数","target":"数","offset":2,"expected":"shu3","reference_level":"surface"}

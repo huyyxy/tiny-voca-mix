@@ -52,8 +52,9 @@ def build_frontend(root, assets, downloads, download):
 
     with ZipFile(assets / "frontend.zip", "w", ZIP_DEFLATED, compresslevel=9) as archive:
         archive.writestr("tiny_voca/__init__.py", "")
-        for name in ("frontend_compat", "reading_rules", "text", "zh_text", "en_text", "context_en", "sentences"):
+        for name in ("frontend_compat", "misaki_corrections", "reading_rules", "text", "zh_text", "en_text", "context_en", "sentences"):
             archive.write(root / "src/tiny_voca" / (name + ".py"), "tiny_voca/" + name + ".py")
+        archive.write(root / "src/tiny_voca/misaki_corrections.json", "tiny_voca/misaki_corrections.json")
         for requirement in (offline / "requirements.txt").read_text().splitlines():
             if not requirement or requirement.startswith("#"):
                 continue

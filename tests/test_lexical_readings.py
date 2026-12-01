@@ -19,3 +19,9 @@ class LexicalReadingsTest(unittest.TestCase):
         self.assertIn('pu4', readings('附近的商铺开门了。'))
         self.assertIn('xing3', readings('你今天回乡省亲吗？'))
         self.assertIn('qie4', readings('一切好的设计都有这个特点。'))
+
+    def test_four_round_rules_in_spoken_output(self):
+        self.assertEqual(readings('一个计划'), ['yi2', 'ge4', 'ji4', 'hua4'])
+        self.assertEqual(readings('4幢'), ['si4', 'zhuang4'])
+        self.assertEqual(readings('哪儿好'), ['na3', 'hao3'])
+        self.assertIn('tiao2', readings('不不调整'))

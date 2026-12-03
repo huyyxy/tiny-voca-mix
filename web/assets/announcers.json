@@ -286,9 +286,9 @@
  ],
  "max_tokens": 512,
  "max_frames": 3000,
- "step": 220000,
+ "step": 160000,
  "frontend": "misaki-v1.1-zh-us",
- "frontend_fingerprint": "85c0f8170fc3ea39f59ec8e089740aac5064c7f079466d83b7b805abf2ef3d0e",
+ "frontend_fingerprint": "77649b2a1f6486ede7112e5093492888c15bb03177036778624af4b22378a953",
  "inputs": [
   "tokens",
   "stress",

@@ -58,9 +58,26 @@ def check(url, archive, all_sentences=False):
         synthesize(page, "Please record a message after the meeting.", "male")
         page.reload()
         synthesize(page, "这次 rehearsal 改在星期四的下午。", "female")
+        worker, = page.workers
+        for symbol, word in (("=", "equals"), ("+", "plus"), ("/", "slash"), ("&", "and")):
+            phrase = f"a {symbol} b"
+            expected = f"a {word} b"
+            assert worker.evaluate("t => JSON.parse(phonemize(t))", phrase) == worker.evaluate(
+                "t => JSON.parse(phonemize(t))", expected), phrase
+            synthesize(page, phrase, "female")
+        for phrase, expected in (("1 = 2", "one equals two"),
+                                 ("一加一 tiny = voca 二", "一加一 tiny equals voca 二")):
+            assert worker.evaluate("t => JSON.parse(phonemize(t))", phrase) == worker.evaluate(
+                "t => JSON.parse(phonemize(t))", expected), phrase
+            synthesize(page, phrase, "male")
+        page.locator("#text").fill("a ☃ b")
+        page.locator("#speak").click()
+        page.wait_for_function("!document.querySelector('#speak').disabled", timeout=300000)
+        status = page.locator("#status").inner_text()
+        assert "暂不支持符号" in status and "Traceback" not in status, status
+        synthesize(page, "a equals b", "female")
         counts = Counter()
         failures = []
-        worker, = page.workers
         fallback = json.loads((ROOT / "tests/fixtures/pages-misaki-fallback.json").read_text())
         assert worker.evaluate("t => JSON.parse(phonemize(t))", fallback["text"]) == [
             fallback["tokens"], fallback["stress"]], "eSpeak fallback differs from native Misaki"

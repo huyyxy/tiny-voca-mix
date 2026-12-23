@@ -21,8 +21,18 @@ _HAN = r"[\u3400-\u9fff]"
 _ZERO_SPELLING = {v: k for k, (_, v) in zh._Y_W.items()}
 _MISAKI_EN = {"A":"eɪ", "I":"aɪ", "O":"oʊ", "W":"aʊ", "Y":"ɔɪ", "T":"ɾ",
               "ʧ":"tʃ", "ʤ":"dʒ", "ᵊ":"ə", "ɜ":"ɜː", "ɑ":"ɑː", "u":"uː"}
+# Misaki supplies the contextual pronunciation; this supplies the MMS spelling
+# only when a reviewed standalone symbol has no ASCII letters of its own.
+_EN_SYMBOL_SPELLINGS = {"=": "equals", "+": "plus", "/": "slash", "&": "and"}
 _PACKAGES = ("misaki", "jieba", "pypinyin", "pypinyin-dict", "spacy", "en-core-web-sm",
              "phonemizer-fork", "espeakng-loader", "num2words", "regex")
+
+
+class UnsupportedSymbol(ValueError):
+    """The text contains a symbol without a supported alignment spelling."""
+
+    def __init__(self, symbol):
+        super().__init__(f"暂不支持符号 {symbol!r}，请改用文字写法。")
 
 
 def frontend_identity():
@@ -204,6 +214,8 @@ def _english_units(part):
         if not token.phonemes:
             if re.search("[A-Za-z]", token.text):
                 raise ValueError(f"Missing Misaki reading for {token.text!r}")
+            if token.text.strip() in _EN_SYMBOL_SPELLINGS:
+                raise UnsupportedSymbol(token.text)
             continue
         phones = []
         stress = 0
@@ -228,7 +240,9 @@ def _english_units(part):
         if phones:
             spelling = re.sub("[^a-z]", "", token.text.lower())
             if not spelling:
-                raise ValueError(f"Missing alignment spelling for {token.text!r}")
+                spelling = _EN_SYMBOL_SPELLINGS.get(token.text.strip())
+                if spelling is None:
+                    raise UnsupportedSymbol(token.text)
             yield spelling, phones
 
 

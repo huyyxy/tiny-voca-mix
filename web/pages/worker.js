@@ -68,6 +68,8 @@ def phonemize_json(phrase):
         result = text.phonemize(phrase)
     except text.NothingToPronounce:
         return 'null'
+    except text.UnsupportedSymbol as error:
+        return json.dumps({"inputError": str(error)})
     return json.dumps([result.ids, result.stress])
 `);
   const symbols = JSON.parse(py.runPython('json.dumps(text.SYMBOLS)'));
@@ -84,6 +86,7 @@ def phonemize_json(phrase):
 function* utterances(phrase) {
   const phones = JSON.parse(phonemize(phrase));
   if (!phones) return;
+  if (phones.inputError) throw Error(phones.inputError);
   if (phones[0].length <= Math.min(90, config.max_tokens)) {
     yield phones;
     return;
